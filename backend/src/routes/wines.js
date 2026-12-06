@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
 import { serializeWine } from '../utils/wine.js';
+import { attachGlass } from '../glasses/store.js';
 
 const router = Router();
 
@@ -34,7 +35,7 @@ router.get('/wines', async (req, res) => {
       GROUP BY w.id
       ORDER BY w.created_at DESC
     `);
-    res.json(result.rows.map(serializeWine));
+    res.json(await attachGlass(result.rows.map(serializeWine)));
   } catch (error) {
     console.error('Error fetching wines:', error);
     res.status(500).json({ error: 'Failed to fetch wines' });
@@ -75,7 +76,7 @@ router.get('/wines/:id([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{
       return res.status(404).json({ error: 'Wine not found' });
     }
     
-    res.json(serializeWine(result.rows[0]));
+    res.json(await attachGlass(serializeWine(result.rows[0])));
   } catch (error) {
     console.error('Error fetching wine:', error);
     res.status(500).json({ error: 'Failed to fetch wine' });
@@ -105,7 +106,7 @@ router.post('/wines', async (req, res) => {
       VALUES (${keys.map((_, i) => `$${i + 1}`).join(', ')})
       RETURNING *
     `, keys.map((k) => clean(wine[k])));
-    res.status(201).json(serializeWine(result.rows[0]));
+    res.status(201).json(await attachGlass(serializeWine(result.rows[0])));
   } catch (error) {
     console.error('Error creating wine:', error);
     res.status(500).json({ error: 'Failed to create wine' });
@@ -133,7 +134,7 @@ router.put('/wines/:id([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{
       return res.status(404).json({ error: 'Wine not found' });
     }
 
-    res.json(serializeWine(result.rows[0]));
+    res.json(await attachGlass(serializeWine(result.rows[0])));
   } catch (error) {
     console.error('Error updating wine:', error);
     res.status(500).json({ error: 'Failed to update wine' });

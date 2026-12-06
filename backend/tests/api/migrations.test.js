@@ -37,6 +37,11 @@ describe.skipIf(!hasDb)('runner de migrations', () => {
     expect(rows[0]?.indexdef).toMatch(/UNIQUE INDEX .* WHERE .*kind = 'WINE'.* AND .*revoked_at IS NULL/);
   });
 
+  it('016 : cellar_settings (réglages du foyer)', async () => {
+    const t = await pool.query("SELECT 1 FROM information_schema.tables WHERE table_name = 'cellar_settings'");
+    expect(t.rowCount).toBe(1);
+  });
+
   it('relancé, il n’applique rien', async () => {
     const report = await runMigrations(pool, { log: () => {} });
     expect(report).toMatchObject({ baseline: false, detected: [], applied: [] });

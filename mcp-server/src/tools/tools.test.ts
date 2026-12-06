@@ -184,6 +184,21 @@ describe('accord du soir et newsletter', () => {
         expect(r.text).toContain('Casier B');
     });
 
+    it('get_tonight_pairing cite le verre conseillé quand le serveur le fournit', async () => {
+        const glass = { id: 'CABERNET_MERLOT', name: 'Cabernet/Merlot', ideal: { id: 'SYRAH', name: 'Syrah/Shiraz' }, isFallback: true, reason: 'Syrah : rouge du Rhône ou du Sud' };
+        mockBackend(() => ({ body: { configured: true, dinner: { date: '2026-10-05', title: 'Daube', verdicts: [] }, suggested: { wineId: 'w1', wine: 'Crozes', vintage: 2016, glass }, opened: [] } }));
+        const { call } = setup();
+        expect((await call('get_tonight_pairing', {})).text).toContain('Glass: Riedel Veloce Cabernet/Merlot (ideal Syrah/Shiraz not owned)');
+    });
+
+    it('glassText : verre idéal, repli, aucun verre, serveur ancien', async () => {
+        const { glassText } = await import('./shared.js');
+        const ideal = { id: 'CHAMPAGNE', name: 'Champagne' };
+        expect(glassText({ id: 'CHAMPAGNE', name: 'Champagne', ideal, isFallback: false, reason: 'Effervescent' })).toBe('Riedel Veloce Champagne');
+        expect(glassText({ id: null, name: null, ideal, isFallback: true, reason: 'Effervescent' })).toMatch(/none of the owned glasses fits \(ideal: Riedel Veloce Champagne\)/);
+        expect(glassText(undefined)).toBe('');
+    });
+
     it('MenuFlow non relié : réponse explicite', async () => {
         mockBackend(() => ({ body: { configured: false } }));
         const { call } = setup();

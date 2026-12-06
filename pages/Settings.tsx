@@ -6,6 +6,7 @@ import { CsvImportPreview } from '../components/cockpit/CsvImportPreview';
 import { exportWinesToCsv } from '../utils/exportCsv';
 import { decodeCsvBytes } from '../utils/decodeCsv';
 import { SharedLinks } from '../components/cockpit/SharedLinks';
+import { GlassSettings } from '../components/cockpit/GlassSettings';
 import { Download, Upload, Server, Check, Loader2, Trash2, Search, AlertTriangle, FileSpreadsheet, Sparkles, KeyRound } from 'lucide-react';
 import { customAuth } from '../services/customAuth';
 import { useAuth } from '../contexts/AuthContext';
@@ -319,6 +320,11 @@ export const Settings: React.FC = () => {
           hint="Propres à votre compte : chaque membre du foyer choisit ses canaux. Les alertes signalent un vin qui entre en apogée, dont la fenêtre se referme ou dont l'apogée est dépassée."
         >
           <NotificationSettings />
+        </Section>
+
+        {/* ───── Verres ───── */}
+        <Section label="Verres" title="Mes verres Riedel Veloce" hint="Cochez les verres du placard : chaque fiche vin indique lequel sortir, avec un remplaçant quand le verre idéal manque. Commun au foyer.">
+          <GlassSettings />
         </Section>
 
         {/* ───── IA ───── */}

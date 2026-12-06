@@ -86,6 +86,7 @@ export async function apiRequest<T = any>(method: 'GET' | 'POST' | 'PUT', path: 
 // --- Types (mirroring frontend types) ---
 
 export interface Wine {
+    glass?: { id: string | null; name: string | null; ideal: { id: string; name: string }; isFallback: boolean; reason: string };
     id: string;
     name: string;
     cuvee?: string;
@@ -188,7 +189,7 @@ export async function searchWines(query: string): Promise<CellarWine[]> {
         w.region.toLowerCase().includes(q) ||
         (w.cuvee && w.cuvee.toLowerCase().includes(q)) ||
         (w.appellation && w.appellation.toLowerCase().includes(q)) ||
-        w.grapeVarieties.some(g => g.toLowerCase().includes(q)) ||
+        (w.grapeVarieties || []).some(g => g.toLowerCase().includes(q)) ||
         w.vintage.toString().includes(q)
     );
 }

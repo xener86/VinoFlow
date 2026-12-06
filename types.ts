@@ -43,7 +43,21 @@ export interface Wine {
   enrichmentSources?: EnrichmentSource[] | null;
   enrichmentStatus?: 'ok' | 'needs_review' | 'error' | null;
   peakVerifiedBy?: string | null;
+  // Verre Riedel Veloce conseillé (calculé par le serveur, absent sur un serveur plus ancien)
+  glass?: GlassAdvice;
 }
+
+export type GlassId = 'CABERNET_MERLOT' | 'PINOT_NEBBIOLO' | 'SYRAH' | 'CHARDONNAY' | 'RIESLING' | 'SAUVIGNON' | 'ROSE' | 'CHAMPAGNE';
+/** `id`/`name` : verre à sortir parmi ceux possédés (null si aucun ne convient) ; `ideal` : verre idéal de la gamme. */
+export interface GlassAdvice {
+  id: GlassId | null;
+  name: string | null;
+  ideal: { id: GlassId; name: string };
+  isFallback: boolean;
+  basis: 'TYPE' | 'GRAPE' | 'APPELLATION' | 'REGION' | 'COLOR';
+  reason: string;
+}
+export interface GlassSettings { catalog: { id: GlassId; name: string; use: string }[]; owned: GlassId[]; configured: boolean; }
 
 export interface Bottle {
   id: string;
@@ -349,7 +363,7 @@ export interface NewsletterPreview { subject: string; html: string; markdown: st
 
 // ─── Passerelle MenuFlow ───
 export interface MenuflowStatus { configured: boolean; lastSyncAt: string | null; lastError: string | null; }
-export interface TonightWine { wineId: string; wine: string; vintage: number | null; reason?: string | null; location?: string | null; }
+export interface TonightWine { wineId: string; wine: string; vintage: number | null; reason?: string | null; location?: string | null; glass?: GlassAdvice; }
 export type TonightResponse =
   | { configured: false }
   | {

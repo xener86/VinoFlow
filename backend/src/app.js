@@ -26,6 +26,7 @@ import notificationsRouter from './routes/notifications.js';
 import menuflowRouter from './routes/menuflow.js';
 import valuationRouter from './routes/valuation.js';
 import sharesRouter from './routes/shares.js';
+import glassesRouter from './routes/glasses.js';
 import publicSharesRouter from './routes/publicShares.js';
 
 const app = express();
@@ -98,5 +99,6 @@ app.use('/api', notificationsRouter);
 app.use('/api', menuflowRouter);
 app.use('/api', valuationRouter);
 app.use('/api', sharesRouter);
+app.use('/api', glassesRouter);
 
 export default app;

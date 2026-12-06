@@ -3,6 +3,7 @@
 // Sections: header / sensory profile / aromas / tasting history / bottles / actions.
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { GlassLine } from '../components/cockpit/GlassLine';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft, Edit, Loader2, Plus, Heart, Sparkles, ChefHat, MapPin,
@@ -196,6 +197,7 @@ export const CockpitWineDetails: React.FC = () => {
           <span className="mono">{wine.vintage}</span>
           {wine.region && <span> · {wine.region}</span>}
         </div>
+        <GlassLine glass={wine.glass} detailed className="mt-2" />
 
         <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-6">
           <div className="bg-stone-50 rounded-md p-3">
