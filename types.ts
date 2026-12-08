@@ -43,6 +43,31 @@ export interface Wine {
   enrichmentSources?: EnrichmentSource[] | null;
   enrichmentStatus?: 'ok' | 'needs_review' | 'error' | null;
   peakVerifiedBy?: string | null;
+  // Notes des guides, médailles, critiques (GET /wines), chacune avec sa source
+  ratings?: WineRating[];
+}
+
+export type WineRatingKind = 'GUIDE' | 'CONCOURS' | 'CRITIQUE';
+export type WineRatingAward = 'COUP_DE_COEUR' | 'BEST_IN_SHOW' | 'PLATINE' | 'GRAND_OR' | 'OR' | 'ARGENT' | 'BRONZE';
+
+export interface WineRating {
+  id: number;
+  wineId: string;
+  kind: WineRatingKind;
+  source: string;
+  sourceLabel: string;
+  sourceShort: string;
+  score: number | null;
+  scaleMax: number | null; // 3 = étoiles Hachette
+  award: WineRatingAward | null;
+  label: string;
+  edition: number | null;
+  ratedVintage: number | null;
+  exactVintage: boolean;
+  url: string | null;
+  quote: string | null;
+  citedBy: string | null;
+  origin: 'AI' | 'USER';
 }
 
 export interface Bottle {

@@ -5,6 +5,7 @@ import { registerTastings } from './tastings.js';
 import { registerCellarWrites } from './cellar.js';
 import { registerEnrichment } from './enrichment.js';
 import { registerValuation } from './valuation.js';
+import { registerRatings } from './ratings.js';
 import { registerMenuflow } from './menuflow.js';
 
 export const registerAll = (server: Server) => {
@@ -13,5 +14,6 @@ export const registerAll = (server: Server) => {
     registerCellarWrites(server);
     registerEnrichment(server);
     registerValuation(server);
+    registerRatings(server);
     registerMenuflow(server);
 };
