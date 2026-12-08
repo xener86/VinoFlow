@@ -44,19 +44,43 @@ describe('checkRating', () => {
     expect(checkRating(raw({ score: 2 }), FORGES, { now: NOW })).toMatchObject({ ok: false });
   });
 
+  it('vin sans millésime : une note sans millésime est celle de ce vin', () => {
+    const NV = { name: 'Carte Blanche', cuvee: 'Carte Blanche', producer: 'Moutaux', vintage: 0 };
+    const r = checkRating(raw({
+      rated_vintage: null, edition: 2022, url: 'https://www.hachette-vins.com/guide-vins/les-vins/moutaux-carte-blanche-2022/202259233/',
+      score: 2, quote: 'Le Moutaux Carte Blanche blanc a obtenu la note de 2 étoiles, ce qui correspond à un vin remarquable.',
+    }), NV, { now: NOW });
+    expect(r.rating).toMatchObject({ edition: 2022, ratedVintage: null, exactVintage: true });
+  });
+
   it('autre millésime : gardé mais pas exact', () => {
     const r = checkRating(raw(), { ...FORGES, vintage: 2023 }, { now: NOW });
     expect(r.rating).toMatchObject({ ratedVintage: 2021, exactVintage: false });
   });
 
-  it('édition ou millésime absents de la phrase et de l’adresse : laissés vides', () => {
-    const r = checkRating(raw({ edition: 2025, rated_vintage: 2019 }), FORGES, { now: NOW });
+  it('édition ou millésime absents de la phrase, de l’adresse et du titre : laissés vides', () => {
+    const r = checkRating(raw({ edition: 2025, rated_vintage: 2019 }), FORGES, { now: NOW, heading: 'Domaine des Forges 2021' });
     expect(r.rating).toMatchObject({ edition: null, ratedVintage: null, exactVintage: false });
   });
 
   it('vin d’un autre domaine : rejeté', () => {
     const r = checkRating(raw(), { name: 'Clos Rougeard', producer: 'Clos Rougeard', vintage: 2021 }, { now: NOW });
     expect(r).toMatchObject({ ok: false });
+  });
+
+  it('vin, millésime et édition lus dans le titre et l’adresse de la page (fiche caviste, fiche Hachette)', () => {
+    const FLEUR = { name: 'Château La Fleur-Pétrus', producer: 'Château La Fleur-Pétrus', vintage: 2014 };
+    // Extrait réel d'une fiche Farr Vintners : le vin n'est nommé que dans le titre.
+    const farr = {
+      source: 'wine-spectator', source_name: 'Wine Spectator', score: 94, scale_max: 100, award: null, edition: null, rated_vintage: 2014,
+      url: 'https://farrvintners.com/wine.php?wine=40319', quote: '2,917 cases made. 94 James Molesworth, WineSpectator.com, February 2017',
+    };
+    expect(checkRating(farr, FLEUR, { now: NOW }).ok).toBe(false);
+    const r = checkRating(farr, FLEUR, { now: NOW, heading: 'La Fleur-Petrus 2014 | Farr Vintners' });
+    expect(r.rating).toMatchObject({ label: '94/100', ratedVintage: 2014, exactVintage: true, citedBy: 'farrvintners.com' });
+    // Édition Hachette absente de la phrase mais présente dans l'adresse (…-2021-2024/).
+    const h = checkRating(raw({ quote: 'Le Domaine Des Forges 2021 blanc a obtenu la note de 1 étoile, ce qui correspond à un vin très réussi.' }), FORGES, { now: NOW });
+    expect(h.rating).toMatchObject({ edition: 2024, ratedVintage: 2021 });
   });
 
   it('source hors catalogue ou site refusé : rejetée', () => {

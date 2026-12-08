@@ -56,7 +56,7 @@ describe.skipIf(!hasDb)('passe « notes »', () => {
     expect(r.rejected.map((x) => x.reason)).toEqual(['phrase absente de la page', 'phrase absente de la page', 'page inaccessible']);
     const v = await getRatings(wineId);
     expect(v.ratings.map((x) => `${x.sourceShort} ${x.label}`)).toEqual(["Hachette 2 étoiles", "Concours Général Agricole Médaille d'or", 'Parker 92/100']);
-    expect(v.ratings[0]).toMatchObject({ edition: null, ratedVintage: 2019, exactVintage: true, origin: 'AI', url: HACHETTE_URL });
+    expect(v.ratings[0]).toMatchObject({ edition: 2022, ratedVintage: 2019, exactVintage: true, origin: 'AI', url: HACHETTE_URL });
     expect(v.ratings[2]).toMatchObject({ citedBy: 'caviste.example' });
     expect(v.status).toBe('OK');
     expect(new Date(v.nextCheckAt).toISOString()).toBe('2027-12-08T10:00:00.000Z');

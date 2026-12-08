@@ -78,11 +78,17 @@ const defaultFetch = async (url) => {
   return buf.subarray(0, MAX_BYTES).toString('utf8');
 };
 
+/** Titre de la page (<title>, <h1>) : nomme souvent le vin quand la phrase ne le fait pas. */
+export const pageHeading = (html) => [...String(html).matchAll(/<(title|h1)[^>]*>([\s\S]*?)<\/\1>/gi)]
+  .map((m) => decodeEntities(htmlToText(m[2])).replace(/\s+/g, ' ').trim())
+  .filter(Boolean).join(' | ').slice(0, 500);
+
 /**
  * @param {Array<{url, excerpt}>} sources
+ * @param {{ withHeading?: boolean }} [options] - withHeading : ajoute `heading` (titre de la page) aux sources lues
  * @returns {Promise<Array<source & {check: 'verified'|'not_found'|'unreachable', domain}>>}
  */
-export const verifySources = async (sources, { fetchPage = defaultFetch, strict = false } = {}) => {
+export const verifySources = async (sources, { fetchPage = defaultFetch, strict = false, withHeading = false } = {}) => {
   const matches = strict ? strictExcerptMatches : excerptMatches;
   const cache = new Map();
   return Promise.all(sources.map(async (source) => {
@@ -93,9 +99,10 @@ export const verifySources = async (sources, { fetchPage = defaultFetch, strict 
       return { ...source, domain, check: 'not_found' };
     }
     try {
-      if (!cache.has(source.url)) cache.set(source.url, fetchPage(source.url).then(htmlToText));
-      const text = await cache.get(source.url);
-      return { ...source, domain, check: matches(source.excerpt, text) ? 'verified' : 'not_found' };
+      if (!cache.has(source.url)) cache.set(source.url, fetchPage(source.url).then((html) => ({ text: htmlToText(html), heading: pageHeading(html) })));
+      const { text, heading } = await cache.get(source.url);
+      const checked = { ...source, domain, check: matches(source.excerpt, text) ? 'verified' : 'not_found' };
+      return withHeading ? { ...checked, heading } : checked;
     } catch {
       return { ...source, domain, check: 'unreachable' };
     }

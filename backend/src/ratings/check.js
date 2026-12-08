@@ -16,6 +16,12 @@ const GENERIC = new Set([
 
 const words = (s) => ` ${normalizeText(s)} `;
 const hasWord = (text, word) => text.includes(` ${normalizeText(word)} `);
+// Nom de source : mot entier, ou (6 lettres et plus) collé à d'autres mots
+// comme dans « WineSpectator.com », « JancisRobinson.com ».
+const namesSource = (text, keyword) => {
+  const k = normalizeText(keyword);
+  return hasWord(text, k) || (k.length >= 6 && !k.includes(' ') && text.replace(/ /g, '').includes(k));
+};
 
 export const domainOf = (url) => {
   try {
@@ -62,12 +68,18 @@ export const dedupeKey = (r) => [
 
 const validWineVintage = (v) => Number.isInteger(v) && v > 1800;
 
+/** Même millésime ; un vin sans millésime noté sans millésime compte aussi. */
+export const sameVintage = (wineVintage, ratedVintage) => (validWineVintage(wineVintage)
+  ? ratedVintage === wineVintage
+  : ratedVintage == null);
+
 /**
  * @param {object} raw - note telle que renvoyée par le moteur (snake_case)
  * @param {object} wine - fiche (camelCase)
+ * @param {{ now?: Date, heading?: string }} [options] - heading : titre de la page relue (<title>, <h1>)
  * @returns {{ ok: true, rating: object } | { ok: false, reason: string }}
  */
-export const checkRating = (raw, wine, { now = new Date() } = {}) => {
+export const checkRating = (raw, wine, { now = new Date(), heading = '' } = {}) => {
   const src = sourceByKey(raw?.source);
   if (!src) return { ok: false, reason: 'source hors catalogue' };
   const domain = domainOf(raw.url);
@@ -98,21 +110,22 @@ export const checkRating = (raw, wine, { now = new Date() } = {}) => {
 
   // La phrase (ou la page de la source elle-même) doit nommer la source.
   const ownSite = onDomain(domain, src.domains);
-  if (!ownSite && !src.keywords.some((k) => hasWord(text, k))) return { ok: false, reason: 'source non nommée dans la phrase' };
+  if (!ownSite && !src.keywords.some((k) => namesSource(text, k))) return { ok: false, reason: 'source non nommée dans la phrase' };
 
-  // Un mot propre au vin dans la phrase ou l'adresse de la page.
+  // Un mot propre au vin dans la phrase, l'adresse ou le titre de la page ;
+  // l'édition et le millésime sont lus aux mêmes endroits.
   const tokens = wineTokens(wine);
-  const where = `${text} ${words(raw.url)}`;
+  const where = `${text} ${words(raw.url)} ${words(heading)}`;
   if (tokens.length && !tokens.some((t) => where.includes(` ${t} `) || where.includes(` ${t}s `))) {
-    return { ok: false, reason: 'le vin n’est pas nommé dans la phrase ni dans l’adresse' };
+    return { ok: false, reason: 'le vin n’est nommé ni dans la phrase, ni dans l’adresse, ni dans le titre de la page' };
   }
 
   const year = now.getUTCFullYear();
-  const edition = Number.isInteger(raw.edition) && raw.edition >= 1950 && raw.edition <= year + 1 && hasWord(text, String(raw.edition))
+  const edition = Number.isInteger(raw.edition) && raw.edition >= 1950 && raw.edition <= year + 1 && hasWord(where, String(raw.edition))
     ? raw.edition : null;
   const ratedVintage = Number.isInteger(raw.rated_vintage) && raw.rated_vintage >= 1900 && raw.rated_vintage <= year
     && hasWord(where, String(raw.rated_vintage)) ? raw.rated_vintage : null;
-  const exactVintage = validWineVintage(wine.vintage) && ratedVintage === wine.vintage;
+  const exactVintage = sameVintage(wine.vintage, ratedVintage);
 
   const sourceLabel = src.key === 'autre-concours'
     ? String(raw.source_name || '').trim().slice(0, 80) || src.label

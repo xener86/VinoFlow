@@ -8,7 +8,7 @@ import { verifySources } from '../enrichment/verify.js';
 import { addMonths } from '../valuation/compute.js';
 import { RATINGS_SCHEMA } from './schema.js';
 import { RATINGS_SYSTEM_PROMPT, buildRatingsPrompt } from './prompt.js';
-import { checkRating, dedupeKey, domainOf, ratingLabel } from './check.js';
+import { checkRating, dedupeKey, domainOf, ratingLabel, sameVintage } from './check.js';
 import { AWARDS, sourceByKey } from './sources.js';
 
 const RECHECK_MONTHS = { OK: 12, NONE: 6 };
@@ -106,30 +106,41 @@ export const rateWine = async (wineId, { engine = availableEngine(), runner, fet
 
   const data = result.data || {};
   const rejected = [];
-  const candidates = [];
-  for (const raw of data.status === 'FOUND' ? data.ratings || [] : []) {
-    const c = checkRating(raw, wine, { now });
-    if (c.ok) candidates.push(c.rating);
-    else rejected.push({ source: raw?.source, url: raw?.url, quote: raw?.quote, reason: c.reason });
+  const reject = (raw, reason) => rejected.push({ source: raw?.source, url: raw?.url, quote: raw?.quote, reason });
+  const proposed = data.status === 'FOUND' ? (data.ratings || []) : [];
+  // 1. La phrase doit figurer telle quelle (bornée aux mots) dans la page ; on
+  //    garde le titre de la page, qui nomme souvent le vin et le millésime.
+  const withQuote = [];
+  for (const raw of proposed) {
+    if (domainOf(raw?.url) && String(raw?.quote || '').trim()) withQuote.push(raw);
+    else reject(raw, 'adresse ou phrase manquante');
   }
-  // La phrase doit figurer telle quelle (bornée aux mots) dans la page.
   const checked = await verifySources(
-    candidates.map((r) => ({ ...r, excerpt: r.quote })),
-    { strict: true, ...(fetchPage ? { fetchPage } : {}) },
+    withQuote.map((raw) => ({ ...raw, excerpt: raw.quote })),
+    { strict: true, withHeading: true, ...(fetchPage ? { fetchPage } : {}) },
   );
+  // 2. Contrôles de la note : source, note ou médaille et vin nommés.
   const verified = [];
   for (const c of checked) {
-    const { excerpt, check, domain, ...rating } = c;
-    if (check === 'verified') verified.push(rating);
-    else rejected.push({ source: rating.source, url: rating.url, quote: rating.quote, reason: check === 'unreachable' ? 'page inaccessible' : 'phrase absente de la page' });
+    const { excerpt, check, domain, heading, ...raw } = c;
+    if (check !== 'verified') { reject(raw, check === 'unreachable' ? 'page inaccessible' : 'phrase absente de la page'); continue; }
+    const r = checkRating(raw, wine, { now, heading });
+    if (r.ok) verified.push(r.rating);
+    else reject(raw, r.reason);
   }
   // Une même distinction lue sur deux pages : une seule ligne (la première).
   const unique = [...new Map(verified.map((r) => [r.dedupeKey, r])).values()];
 
   if (dryRun) return { ok: true, status: unique.length ? 'OK' : 'NONE', ratings: unique, rejected, note: data.note || null, engine: result.engine };
 
+  // Une saisie (USER) l'emporte sur la même note trouvée, même si la saisie ne
+  // précise ni l'édition ni le millésime.
+  const { rows: manual } = await pool.query("SELECT * FROM wine_ratings WHERE wine_id = $1 AND origin = 'USER'", [wineId]);
+  const coveredByUser = (r) => manual.map(toRating).some((u) => u.source === r.source && u.score === r.score && u.award === r.award
+    && (u.ratedVintage == null || u.ratedVintage === r.ratedVintage) && (u.edition == null || u.edition === r.edition));
   const saved = [];
   for (const r of unique) {
+    if (coveredByUser(r)) continue;
     const s = await upsert(wineId, r, { origin: 'AI', engine: result.engine, now });
     if (s) saved.push(s);
   }
@@ -175,7 +186,7 @@ export const parseManualRating = (body, { now = new Date() } = {}) => {
 export const saveManualRating = async (wineId, rating, { now = new Date() } = {}) => {
   const { rows } = await pool.query('SELECT vintage FROM wines WHERE id = $1', [wineId]);
   const vintage = rows[0]?.vintage;
-  const exactVintage = Number.isInteger(vintage) && vintage > 1800 && rating.ratedVintage === vintage;
+  const exactVintage = sameVintage(vintage, rating.ratedVintage);
   // Une saisie remplace la note trouvée pour la même distinction, et la ré-affiche.
   await pool.query('DELETE FROM wine_ratings WHERE wine_id = $1 AND dedupe_key = $2', [wineId, rating.dedupeKey]);
   const saved = await upsert(wineId, { ...rating, exactVintage }, { origin: 'USER', engine: null, now });
