@@ -1,6 +1,7 @@
 /**
  * HTTP client for the VinoFlow backend API
  */
+import type { WineRating } from './tools/ratings.js';
 
 const API_URL = process.env.VINOFLOW_API_URL || 'http://localhost:3100/api';
 // Recommandé : un compte du foyer. Le client se connecte, garde la session en
@@ -107,6 +108,8 @@ export interface Wine {
     isFavorite: boolean;
     createdAt: string;
     updatedAt: string;
+    /** Notes des guides, médailles, critiques (GET /wines et /wines/:id). */
+    ratings?: WineRating[];
 }
 
 export interface Bottle {
@@ -183,13 +186,14 @@ export async function searchWines(query: string): Promise<CellarWine[]> {
     const inventory = await getInventory();
     const q = query.toLowerCase();
     return inventory.filter(w =>
-        w.name.toLowerCase().includes(q) ||
-        w.producer.toLowerCase().includes(q) ||
-        w.region.toLowerCase().includes(q) ||
+        (w.name || '').toLowerCase().includes(q) ||
+        (w.producer || '').toLowerCase().includes(q) ||
+        (w.region || '').toLowerCase().includes(q) ||
         (w.cuvee && w.cuvee.toLowerCase().includes(q)) ||
         (w.appellation && w.appellation.toLowerCase().includes(q)) ||
-        w.grapeVarieties.some(g => g.toLowerCase().includes(q)) ||
-        w.vintage.toString().includes(q)
+        (w.grapeVarieties || []).some(g => g.toLowerCase().includes(q)) ||
+        // Millésime nul (vin sans millésime) : rien à comparer, sans planter.
+        (w.vintage != null && String(w.vintage).includes(q))
     );
 }
 

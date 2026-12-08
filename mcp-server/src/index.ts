@@ -17,6 +17,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import * as client from './vinoflow-client.js';
 import { registerAll } from './tools/index.js';
+import { ratingsBlock } from './tools/ratings.js';
 
 const server = new McpServer({
     name: 'vinoflow',
@@ -86,6 +87,9 @@ server.tool(
                 '',
                 `## Bottles in Cellar (${wine.inventoryCount})`,
                 bottleLines.length > 0 ? bottleLines.join('\n') : 'No bottles in stock.',
+                '',
+                `## Guides, medals & critics`,
+                ratingsBlock(wine.ratings),
             ].join('\n');
 
             return { content: [{ type: 'text' as const, text }] };

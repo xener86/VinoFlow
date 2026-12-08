@@ -25,6 +25,7 @@ import quickAddRouter from './routes/quickAdd.js';
 import notificationsRouter from './routes/notifications.js';
 import menuflowRouter from './routes/menuflow.js';
 import valuationRouter from './routes/valuation.js';
+import ratingsRouter from './routes/ratings.js';
 import sharesRouter from './routes/shares.js';
 import publicSharesRouter from './routes/publicShares.js';
 
@@ -72,6 +73,7 @@ app.use(
     '/api/ai/cocktail',
     '/api/menuflow/tonight/resuggest',
     '/api/wines/:id/valuations/refresh',
+    '/api/wines/:id/ratings/refresh',
   ],
   aiLimiter
 );
@@ -97,6 +99,7 @@ app.use('/api', quickAddRouter);
 app.use('/api', notificationsRouter);
 app.use('/api', menuflowRouter);
 app.use('/api', valuationRouter);
+app.use('/api', ratingsRouter);
 app.use('/api', sharesRouter);
 
 export default app;

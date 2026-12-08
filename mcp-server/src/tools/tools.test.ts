@@ -26,6 +26,7 @@ describe('enregistrement', () => {
             'move_bottle', 'gift_bottle', 'add_bottles', 'update_wine', 'set_wine_peak',
             'enrich_wine', 'get_wine_enrichment', 'get_enrichment_status', 'run_enrichment', 'identify_wine', 'get_ai_usage',
             'get_cellar_value', 'get_wine_valuation', 'set_wine_valuation', 'refresh_wine_valuation', 'list_missing_prices', 'set_missing_prices',
+            'get_wine_ratings', 'refresh_wine_ratings', 'add_wine_rating',
             'get_tonight_pairing', 'suggest_another_tonight', 'preview_newsletter', 'get_menuflow_status',
         ]));
         expect(names.filter((n) => /delete|remove|import|restore/.test(n))).toEqual([]);
@@ -171,6 +172,42 @@ describe('valeur de la cave', () => {
         const r = await call('get_cellar_value', {});
         expect(r.isError).toBe(true);
         expect(r.text).toMatch(/pas disponible sur ce serveur VinoFlow/);
+    });
+});
+
+describe('notes des guides et médailles', () => {
+    const HACHETTE = {
+        id: 1, kind: 'GUIDE', source: 'hachette', sourceLabel: 'Guide Hachette des Vins', sourceShort: 'Hachette', score: 1, scaleMax: 3,
+        award: null, label: '1 étoile', edition: 2024, ratedVintage: 2021, exactVintage: true,
+        url: 'https://www.hachette-vins.com/guide-vins/les-vins/dom-des-forges-2021-2024/202470078/', citedBy: null, origin: 'AI',
+    };
+
+    it('get_wine_ratings liste chaque note avec sa source et son lien', async () => {
+        mockBackend(() => ({ body: {
+            ratings: [HACHETTE, { ...HACHETTE, id: 2, kind: 'CRITIQUE', source: 'parker', sourceShort: 'Parker', label: '92/100', edition: null, ratedVintage: 2020, exactVintage: false, url: 'https://caviste.example/x', citedBy: 'caviste.example' }],
+            status: 'OK', checkedAt: '2026-12-08T10:00:00Z', nextCheckAt: '2027-12-08T10:00:00Z',
+        } }));
+        const { call } = setup();
+        const r = await call('get_wine_ratings', { wine_id: 'w1' });
+        expect(r.text).toContain('Hachette 1 étoile (edition 2024) — https://www.hachette-vins.com/');
+        expect(r.text).toContain('Parker 92/100 (vintage 2020, cited by caviste.example)');
+        expect(r.text).toContain('next: 2027-12-08');
+    });
+
+    it('get_wine_ratings sans recherche : le dit', async () => {
+        mockBackend(() => ({ body: { ratings: [], status: null, checkedAt: null, nextCheckAt: null } }));
+        const { call } = setup();
+        expect((await call('get_wine_ratings', { wine_id: 'w1' })).text).toMatch(/None found yet[\s\S]*Never searched/);
+    });
+
+    it('add_wine_rating envoie la saisie au format de l’API', async () => {
+        const { calls } = mockBackend(() => ({ status: 201, body: { ...HACHETTE, origin: 'USER', label: '2 étoiles · Coup de cœur' } }));
+        const { call } = setup();
+        const r = await call('add_wine_rating', { wine_id: 'w1', source: 'hachette', score: 2, scale_max: 3, award: 'COUP_DE_COEUR', edition: 2025 });
+        expect(calls[0]).toEqual({ method: 'POST', path: '/wines/w1/ratings', body: {
+            source: 'hachette', sourceName: null, score: 2, scaleMax: 3, award: 'COUP_DE_COEUR', edition: 2025, ratedVintage: null, url: null,
+        } });
+        expect(r.text).toContain('Hachette 2 étoiles · Coup de cœur');
     });
 });
 
