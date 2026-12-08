@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { GlassWater, Loader2, MapPin, RefreshCw } from 'lucide-react';
 import { Button, Card, MonoLabel, WineLink } from './primitives';
+import { GlassLine } from './GlassLine';
 import { useToast } from './feedback';
 import { useOpenBottleConfirm } from './openBottle';
 import { consumeSpecificBottle, getBottles, getTonight, resuggestTonight } from '../../services/storageService';
@@ -54,6 +55,7 @@ export const TonightCard: React.FC<{ className?: string }> = ({ className = '' }
           <WineLink id={suggested.wineId} className="serif-it text-lg text-wine-800">{label(suggested)}</WineLink>
           {suggested.location && <p className="text-xs text-stone-500 flex items-center gap-1"><MapPin className="w-3 h-3" />{suggested.location}</p>}
           {suggested.reason && <p className="text-sm text-stone-600 leading-relaxed">{suggested.reason}</p>}
+          <GlassLine glass={suggested.glass} className="pt-1" />
         </div>
       ) : (
         <p className="text-sm text-stone-500 mt-2">Pas encore de vin conseillé pour ce plat.</p>

@@ -1,4 +1,4 @@
-import { Wine, Bottle, CellarWine, Rack, Spirit, CocktailRecipe, AIConfig, JournalEntry, BottleLocation, WishlistItem, TastingNote, NewTastingNote, WineEnrichment, CsvImportPlan, CsvImportApplied, NotificationSettingsResponse, NotificationSettingsPatch, NotificationChannel, NewsletterPreview, MenuflowStatus, TonightResponse, CellarValue, WineValuation, WineValuations, MissingPriceRow, PublicShare, ShareLink, ShareSummary, DinnerShareDetail, DinnerShareInput } from '../types';
+import { Wine, Bottle, CellarWine, Rack, Spirit, CocktailRecipe, AIConfig, JournalEntry, BottleLocation, WishlistItem, TastingNote, NewTastingNote, WineEnrichment, CsvImportPlan, CsvImportApplied, NotificationSettingsResponse, NotificationSettingsPatch, NotificationChannel, NewsletterPreview, MenuflowStatus, TonightResponse, CellarValue, WineValuation, WineValuations, MissingPriceRow, PublicShare, ShareLink, ShareSummary, DinnerShareDetail, DinnerShareInput, GlassId, GlassSettings } from '../types';
 import type { ReadOutcome } from '../utils/quickAddQueue';
 import { withTimeout } from '../utils/labelImage';
 import { customAuth, clearSession } from './customAuth';
@@ -465,6 +465,18 @@ export const getTonight = async ({ remote = true }: { remote?: boolean } = {}): 
 
 export const resuggestTonight = async (): Promise<TonightResponse> => {
   const response = await apiFetch(`${API_URL}/menuflow/tonight/resuggest`, { method: 'POST', headers: getHeaders(), body: '{}' });
+  return handleResponse(response);
+};
+
+// --- VERRES ---
+
+export const getGlasses = async (): Promise<GlassSettings> => {
+  const response = await apiFetch(`${API_URL}/glasses`, { headers: getHeaders() });
+  return handleResponse(response);
+};
+
+export const saveGlasses = async (owned: GlassId[]): Promise<GlassSettings> => {
+  const response = await apiFetch(`${API_URL}/glasses`, { method: 'PUT', headers: getHeaders(), body: JSON.stringify({ owned }) });
   return handleResponse(response);
 };
 

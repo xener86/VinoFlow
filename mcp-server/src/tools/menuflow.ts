@@ -1,8 +1,8 @@
 // Accord du soir (passerelle MenuFlow) et aperçu de la newsletter.
 import { apiRequest } from '../vinoflow-client.js';
-import { Server, json, label, safe, text } from './shared.js';
+import { GlassAdvice, Server, glassText, json, label, safe, text } from './shared.js';
 
-interface TonightWine { wineId: string; wine: string; vintage: number | null; reason?: string | null; location?: string | null }
+interface TonightWine { wineId: string; wine: string; vintage: number | null; reason?: string | null; location?: string | null; glass?: GlassAdvice }
 type Tonight =
     | { configured: false }
     | { configured: true; dinner: { date: string; title: string } | null; suggested: TonightWine | null; opened: TonightWine[] };
@@ -15,6 +15,7 @@ const render = (t: Tonight) => {
     else if (t.suggested) {
         lines.push(`Suggested: **${label(t.suggested)}**${t.suggested.location ? ` (${t.suggested.location})` : ''} | wine ID: ${t.suggested.wineId}`);
         if (t.suggested.reason) lines.push(t.suggested.reason);
+        if (t.suggested.glass) lines.push(`Glass: ${glassText(t.suggested.glass)}`);
     } else lines.push('No wine suggested yet for this dish.');
     return lines.join('\n');
 };

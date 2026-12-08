@@ -87,6 +87,7 @@ export async function apiRequest<T = any>(method: 'GET' | 'POST' | 'PUT', path: 
 // --- Types (mirroring frontend types) ---
 
 export interface Wine {
+    glass?: { id: string | null; name: string | null; ideal: { id: string; name: string }; isFallback: boolean; reason: string };
     id: string;
     name: string;
     cuvee?: string;

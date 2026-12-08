@@ -17,6 +17,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import * as client from './vinoflow-client.js';
 import { registerAll } from './tools/index.js';
+import { glassText } from './tools/shared.js';
 import { ratingsBlock } from './tools/ratings.js';
 
 const server = new McpServer({
@@ -27,7 +28,7 @@ const server = new McpServer({
 // --- Tool: search_wines ---
 server.tool(
     'search_wines',
-    'Search wines in the cellar by name, producer, region, grape variety, vintage, or appellation',
+    'Search wines in the cellar by name, producer, region, grape variety, vintage, or appellation. Each result includes the recommended Riedel Veloce glass among those owned (no AI, fast)',
     { query: z.string().describe('Search query') },
     async ({ query }) => {
         try {
@@ -36,7 +37,7 @@ server.tool(
                 return { content: [{ type: 'text' as const, text: `No wines found matching "${query}".` }] };
             }
             const summary = results.map(w =>
-                `- **${w.name}** ${w.cuvee ? `(${w.cuvee})` : ''} ${w.vintage} — ${w.producer}, ${w.region}${w.appellation ? ` (${w.appellation})` : ''} | ${w.type} | ${w.inventoryCount} btl | ID: ${w.id}`
+                `- **${w.name}** ${w.cuvee ? `(${w.cuvee})` : ''} ${w.vintage} — ${w.producer}, ${w.region}${w.appellation ? ` (${w.appellation})` : ''} | ${w.type} | ${w.inventoryCount} btl${w.glass ? ` | Glass: ${glassText(w.glass)}` : ''} | ID: ${w.id}`
             ).join('\n');
             return { content: [{ type: 'text' as const, text: `Found ${results.length} wine(s):\n\n${summary}` }] };
         } catch (e: any) {
@@ -48,7 +49,7 @@ server.tool(
 // --- Tool: get_wine_details ---
 server.tool(
     'get_wine_details',
-    'Get complete details of a specific wine including bottles, locations, tasting notes, and food pairings',
+    'Get complete details of a specific wine including bottles, locations, tasting notes, food pairings, and the recommended Riedel Veloce glass',
     { wine_id: z.string().describe('The wine ID to look up') },
     async ({ wine_id }) => {
         try {
@@ -72,9 +73,10 @@ server.tool(
                 `**Region:** ${wine.region}${wine.appellation ? ` (${wine.appellation})` : ''}`,
                 `**Country:** ${wine.country}`,
                 `**Type:** ${wine.type}`,
-                `**Grapes:** ${wine.grapeVarieties.join(', ')}`,
+                `**Grapes:** ${(wine.grapeVarieties || []).join(', ')}`,
                 `**Format:** ${wine.format}`,
                 `**Favorite:** ${wine.isFavorite ? 'Yes' : 'No'}`,
+                ...(wine.glass ? [`**Glass:** ${glassText(wine.glass)} — ${wine.glass.reason}`] : []),
                 '',
                 `## Sensory Description`,
                 wine.sensoryDescription || 'N/A',
@@ -83,7 +85,7 @@ server.tool(
                 wine.tastingNotes || 'N/A',
                 '',
                 `## Food Pairings`,
-                wine.suggestedFoodPairings.length > 0 ? wine.suggestedFoodPairings.map(p => `- ${p}`).join('\n') : 'N/A',
+                wine.suggestedFoodPairings?.length ? wine.suggestedFoodPairings.map(p => `- ${p}`).join('\n') : 'N/A',
                 '',
                 `## Bottles in Cellar (${wine.inventoryCount})`,
                 bottleLines.length > 0 ? bottleLines.join('\n') : 'No bottles in stock.',

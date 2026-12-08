@@ -29,6 +29,16 @@ export const eur = (n: number | null | undefined) => (n == null ? '—' : `${Num
 export const label = (w: { name?: string; wine?: string; cuvee?: string | null; vintage?: number | null }) =>
     [w.name ?? w.wine, w.cuvee, w.vintage].filter((v) => v !== null && v !== undefined && v !== '').join(' ');
 
+/** Conseil de verre renvoyé par le backend avec chaque vin (absent sur un serveur plus ancien). */
+export interface GlassAdvice { id: string | null; name: string | null; ideal: { id: string; name: string }; isFallback: boolean; reason: string }
+
+/** « Riedel Veloce X (ideal Y not owned) » ; chaîne vide si le serveur ne fournit pas le conseil. */
+export const glassText = (glass?: GlassAdvice | null): string => {
+    if (!glass) return '';
+    if (!glass.name) return `none of the owned glasses fits (ideal: Riedel Veloce ${glass.ideal.name})`;
+    return `Riedel Veloce ${glass.name}${glass.isFallback ? ` (ideal ${glass.ideal.name} not owned)` : ''}`;
+};
+
 interface WineLite { id: string; name: string; vintage?: number }
 interface BottleLite { id: string; wineId: string; isConsumed: boolean }
 

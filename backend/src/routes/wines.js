@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
 import { serializeWine } from '../utils/wine.js';
+import { attachGlass } from '../glasses/store.js';
 import { ratingsForWines } from '../ratings/service.js';
 
 const router = Router();
@@ -37,7 +38,7 @@ router.get('/wines', async (req, res) => {
     `);
     // Notes des guides et médailles (visibles), jointes à chaque vin.
     const ratings = await ratingsForWines(result.rows.map((r) => r.id));
-    res.json(result.rows.map((row) => ({ ...serializeWine(row), ratings: ratings.get(row.id) || [] })));
+    res.json(await attachGlass(result.rows.map((row) => ({ ...serializeWine(row), ratings: ratings.get(row.id) || [] }))));
   } catch (error) {
     console.error('Error fetching wines:', error);
     res.status(500).json({ error: 'Failed to fetch wines' });
@@ -79,7 +80,7 @@ router.get('/wines/:id([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{
     }
     
     const ratings = await ratingsForWines([id]);
-    res.json({ ...serializeWine(result.rows[0]), ratings: ratings.get(result.rows[0].id) || [] });
+    res.json(await attachGlass({ ...serializeWine(result.rows[0]), ratings: ratings.get(result.rows[0].id) || [] }));
   } catch (error) {
     console.error('Error fetching wine:', error);
     res.status(500).json({ error: 'Failed to fetch wine' });
@@ -109,7 +110,7 @@ router.post('/wines', async (req, res) => {
       VALUES (${keys.map((_, i) => `$${i + 1}`).join(', ')})
       RETURNING *
     `, keys.map((k) => clean(wine[k])));
-    res.status(201).json(serializeWine(result.rows[0]));
+    res.status(201).json(await attachGlass(serializeWine(result.rows[0])));
   } catch (error) {
     console.error('Error creating wine:', error);
     res.status(500).json({ error: 'Failed to create wine' });
@@ -137,7 +138,7 @@ router.put('/wines/:id([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{
       return res.status(404).json({ error: 'Wine not found' });
     }
 
-    res.json(serializeWine(result.rows[0]));
+    res.json(await attachGlass(serializeWine(result.rows[0])));
   } catch (error) {
     console.error('Error updating wine:', error);
     res.status(500).json({ error: 'Failed to update wine' });

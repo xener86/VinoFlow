@@ -6,6 +6,8 @@ import { isNoteAvailable } from '../notifications/sommelierNote.js';
 import { loadLocations } from '../notifications/newsletter.js';
 import { notifyTz } from '../notifications/schedule.js';
 import { isMenuflowConfigured } from '../menuflow/client.js';
+import { recommendGlass } from '../glasses/rules.js';
+import { loadOwnedGlasses } from '../glasses/store.js';
 import { menuflowStatus, loadTonight, suggestFor, pushDay, openedByDay } from '../menuflow/sync.js';
 
 const router = Router();
@@ -16,6 +18,7 @@ const tonightResponse = async (row, { inventory, tz }) => {
   const locations = await loadLocations();
   const w = row.suggestedWineId && row.suggestedForTitle === row.dishTitle ? byId.get(row.suggestedWineId) : null;
   const opened = (await openedByDay(row.dinnerDate, tz)).get(row.dinnerDate) || [];
+  const owned = w ? await loadOwnedGlasses().catch(() => null) : null;
   return {
     configured: true,
     dinner: { date: row.dinnerDate, title: row.dishTitle, verdicts: row.verdicts || [] },
@@ -25,6 +28,7 @@ const tonightResponse = async (row, { inventory, tz }) => {
       vintage: w.vintage ?? null,
       reason: row.suggestionReason || null,
       location: locations.get(w.id) || null,
+      glass: recommendGlass(w, owned),
     } : null,
     opened: opened.map((o) => ({ wineId: o.wineId, wine: o.wineName, vintage: o.wineVintage ?? null })),
   };
