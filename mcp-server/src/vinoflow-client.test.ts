@@ -56,3 +56,18 @@ describe('consumeBottle', () => {
         });
     });
 });
+
+describe('searchWines', () => {
+    it('vin sans millésime (null) ou producteur absent : pas de plantage', async () => {
+        mockBackend((c) => {
+            if (c.path === '/wines') return { body: [
+                { id: 'w1', name: 'Carte Blanche', producer: 'Moutaux', vintage: null, region: 'Champagne', grapeVarieties: [] },
+                { id: 'w2', name: 'Alpha', producer: null, vintage: 2019, region: null, grapeVarieties: null },
+            ] };
+            if (c.path === '/bottles') return { body: [{ id: 'b1', wineId: 'w1', isConsumed: false }, { id: 'b2', wineId: 'w2', isConsumed: false }] };
+            return undefined;
+        });
+        expect((await client.searchWines('carte')).map((w) => w.id)).toEqual(['w1']);
+        expect((await client.searchWines('2019')).map((w) => w.id)).toEqual(['w2']);
+    });
+});

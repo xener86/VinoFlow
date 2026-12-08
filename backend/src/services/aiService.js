@@ -100,6 +100,9 @@ const TASK_DEFAULTS = {
   // Cote d'un vin (repli API de la passe « cote », avec recherche web) ; moteur
   // principal : Claude Code sur l'abonnement (valuation/service.js).
   valuation: { provider: 'claude', model: MODELS.CLAUDE_SONNET, maxTokens: 4000, effort: 'low' },
+  // Notes des guides, médailles, critiques (repli API de la passe « notes », avec
+  // recherche web) ; moteur principal : Claude Code (ratings/service.js).
+  ratings: { provider: 'claude', model: MODELS.CLAUDE_SONNET, maxTokens: 6000, effort: 'low' },
   embedding: { provider: 'gemini', model: MODELS.GEMINI_EMBEDDING },
 };
 

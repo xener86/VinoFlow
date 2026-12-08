@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { pool } from '../db.js';
 import { serializeWine } from '../utils/wine.js';
 import { attachGlass } from '../glasses/store.js';
+import { ratingsForWines } from '../ratings/service.js';
 
 const router = Router();
 
@@ -35,7 +36,9 @@ router.get('/wines', async (req, res) => {
       GROUP BY w.id
       ORDER BY w.created_at DESC
     `);
-    res.json(await attachGlass(result.rows.map(serializeWine)));
+    // Notes des guides et médailles (visibles), jointes à chaque vin.
+    const ratings = await ratingsForWines(result.rows.map((r) => r.id));
+    res.json(await attachGlass(result.rows.map((row) => ({ ...serializeWine(row), ratings: ratings.get(row.id) || [] }))));
   } catch (error) {
     console.error('Error fetching wines:', error);
     res.status(500).json({ error: 'Failed to fetch wines' });
@@ -76,7 +79,8 @@ router.get('/wines/:id([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{
       return res.status(404).json({ error: 'Wine not found' });
     }
     
-    res.json(await attachGlass(serializeWine(result.rows[0])));
+    const ratings = await ratingsForWines([id]);
+    res.json(await attachGlass({ ...serializeWine(result.rows[0]), ratings: ratings.get(result.rows[0].id) || [] }));
   } catch (error) {
     console.error('Error fetching wine:', error);
     res.status(500).json({ error: 'Failed to fetch wine' });

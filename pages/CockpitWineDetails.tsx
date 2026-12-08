@@ -27,6 +27,7 @@ import { useToast, useConfirm } from '../components/cockpit/feedback';
 import { useOpenBottleConfirm } from '../components/cockpit/openBottle';
 import { ProvenancePanel, ProvenanceBadge } from '../components/cockpit/ProvenancePanel';
 import { WineValuationCard } from '../components/cockpit/valuation/WineValuationCard';
+import { WineRatings } from '../components/cockpit/WineRatings';
 
 const typeLabel = (type: string) => {
   switch (type) {
@@ -198,6 +199,7 @@ export const CockpitWineDetails: React.FC = () => {
           {wine.region && <span> · {wine.region}</span>}
         </div>
         <GlassLine glass={wine.glass} detailed className="mt-2" />
+        <WineRatings ratings={wine.ratings} className="mt-3" />
 
         <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-6">
           <div className="bg-stone-50 rounded-md p-3">
