@@ -4,19 +4,19 @@ import { api, authed, bootstrapUser, hasDb, pool, resetData } from './helpers.js
 // Reproduit exportFullData (services/storageService.ts) : réponses brutes des GET.
 const exportAll = async (client) => {
   const get = async (url) => (await client.get(url)).body;
-  const [wines, bottles, racks, spirits, tastingNotes, history, wishlist, cocktails] = await Promise.all([
-    get('/api/wines'), get('/api/bottles'), get('/api/racks'), get('/api/spirits'),
-    get('/api/tasting-notes'), get('/api/history'), get('/api/wishlist'), get('/api/cocktails'),
+  const [wines, bottles, racks, tastingNotes, history, wishlist] = await Promise.all([
+    get('/api/wines'), get('/api/bottles'), get('/api/racks'),
+    get('/api/tasting-notes'), get('/api/history'), get('/api/wishlist'),
   ]);
   // Le front ajoute rating/notes aux dégustations : champs inconnus, ignorés à l'import.
   const notes = tastingNotes.map((n) => ({ ...n, rating: n.overallRating, notes: 'phrase' }));
   // Les bouteilles agrégées dans /api/wines gardent les microsecondes de Postgres,
   // que le passage par une Date JavaScript tronque : comparaison à la milliseconde.
   for (const w of wines) for (const b of w.bottles) b.createdAt = new Date(b.createdAt).toISOString();
-  return { wines, bottles, racks, spirits, tastingNotes: notes, history, wishlist, cocktails, timestamp: new Date().toISOString() };
+  return { wines, bottles, racks, tastingNotes: notes, history, wishlist, timestamp: new Date().toISOString() };
 };
 
-const wipeCellar = () => pool.query(`TRUNCATE wines, bottles, racks, spirits, tasting_notes, journal, wishlist, cocktails CASCADE`);
+const wipeCellar = () => pool.query(`TRUNCATE wines, bottles, racks, tasting_notes, journal, wishlist CASCADE`);
 
 const count = async (table) => Number((await pool.query(`SELECT count(*) FROM ${table}`)).rows[0].count);
 
@@ -38,11 +38,9 @@ describe.skipIf(!hasDb)('API import (restauration)', () => {
     })).body;
     await client.post('/api/bottles', { wineId: wine.id, location: { rackId: rack.id, x: 1, y: 2 }, purchasePrice: 25, purchaseDate: '2026-03-01T10:00:00.000Z' });
     await client.post('/api/bottles', { wineId: wine.id, location: 'Non trié' });
-    await client.post('/api/spirits', { name: 'Islay 10', category: 'WHISKY', abv: 46, suggestedCocktails: ['Penicillin'] });
     await client.post('/api/tasting-notes', { wineId: wine.id, date: '2026-03-01T20:00:00.000Z', overallRating: 4, noseNotes: { intensity: 3 } });
     await client.post('/api/history', { type: 'IN', wineId: wine.id, wineName: wine.name, quantity: 2, date: '2026-03-01T10:00:00.000Z' });
     await client.post('/api/wishlist', { name: 'Envie', estimatedPrice: 42.5 });
-    await client.post('/api/cocktails', { id: 'api-11003', name: 'Negroni', ingredients: [{ name: 'Gin', amount: 3, unit: 'cl', optional: false }], tags: ['IBA'] });
     return { rack, wine };
   };
 
@@ -62,8 +60,8 @@ describe.skipIf(!hasDb)('API import (restauration)', () => {
       mode: 'merge',
       imported: {
         racks: { inserted: 1, updated: 0 }, wines: { inserted: 1, updated: 0 }, bottles: { inserted: 2, updated: 0 },
-        spirits: { inserted: 1, updated: 0 }, tastingNotes: { inserted: 1, updated: 0 }, history: { inserted: 1, updated: 0 },
-        wishlist: { inserted: 1, updated: 0 }, cocktails: { inserted: 1, updated: 0 },
+        tastingNotes: { inserted: 1, updated: 0 }, history: { inserted: 1, updated: 0 },
+        wishlist: { inserted: 1, updated: 0 },
       },
     });
 
@@ -83,7 +81,19 @@ describe.skipIf(!hasDb)('API import (restauration)', () => {
     expect(await count('wines')).toBe(1);
     expect(await count('bottles')).toBe(2);
     expect(await count('journal')).toBe(1);
-    expect(await count('cocktails')).toBe(1);
+  });
+
+  it('ancienne sauvegarde : sections du bar (spirits, cocktails) ignorées, tables non écrites', async () => {
+    await seed();
+    const backup = await exportAll(client);
+    backup.spirits = [{ id: '11111111-1111-4111-8111-111111111111', name: 'Islay 10', category: 'WHISKY' }];
+    backup.cocktails = [{ id: 'api-11003', name: 'Negroni' }];
+    const res = await client.post('/api/import', backup);
+    expect(res.status).toBe(200);
+    expect(res.body.imported.spirits).toBeUndefined();
+    expect(res.body.imported.cocktails).toBeUndefined();
+    expect(await count('spirits')).toBe(0);
+    expect(await count('cocktails')).toBe(0);
   });
 
   it('fusion : la sauvegarde remplace les lignes de même id, le reste est conservé', async () => {

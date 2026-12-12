@@ -11,8 +11,10 @@ const router = Router();
 // ========== IMPORT (restauration d'une sauvegarde) ==========
 //
 // Reçoit le JSON produit par exportFullData (services/storageService.ts) :
-// { wines, bottles, racks, spirits, tastingNotes, history, wishlist?, cocktails?, timestamp }
+// { wines, bottles, racks, tastingNotes, history, wishlist?, timestamp }
 // où chaque tableau est la réponse du GET correspondant (clés en camelCase).
+// Les sections « spirits » et « cocktails » des anciennes sauvegardes sont
+// ignorées : le bar vit désormais dans CocktailFlow (tables gardées, non écrites).
 //
 // Stratégie : FUSION par identifiant, dans une seule transaction.
 // - Une ligne dont l'id existe déjà est remplacée par la version de la sauvegarde
@@ -28,11 +30,9 @@ const SECTIONS = [
   { key: 'racks', table: 'racks', required: ['name', 'width', 'height'] },
   { key: 'wines', table: 'wines', required: ['name'] },
   { key: 'bottles', table: 'bottles', required: ['wineId'], wineRef: true },
-  { key: 'spirits', table: 'spirits', required: ['name'] },
   { key: 'tastingNotes', table: 'tasting_notes', required: ['wineId'], wineRef: true },
   { key: 'history', table: 'journal', required: ['type'] },
   { key: 'wishlist', table: 'wishlist', required: ['name'] },
-  { key: 'cocktails', table: 'cocktails', required: ['name'], textId: true },
 ];
 
 // Colonnes jamais restaurées : l'embedding (pgvector) est recalculé, et son
@@ -66,20 +66,17 @@ export const parseBackup = (data) => {
     if (nested.length) sections.bottles = nested;
   }
   if (Object.keys(sections).length === 0) {
-    throw new ImportError('Aucune donnée VinoFlow reconnue (wines, bottles, racks, spirits…).');
+    throw new ImportError('Aucune donnée VinoFlow reconnue (wines, bottles, racks, tastingNotes…).');
   }
   const total = Object.values(sections).reduce((n, rows) => n + rows.length, 0);
   if (total > MAX_ROWS) throw new ImportError(`Fichier trop volumineux (${total} lignes, maximum ${MAX_ROWS}).`);
 
-  for (const { key, required, textId } of SECTIONS) {
+  for (const { key, required } of SECTIONS) {
     const seen = new Set();
     (sections[key] || []).forEach((row, i) => {
       const where = `${key}[${i}]`;
       if (!isObject(row)) throw new ImportError(`${where} : objet attendu.`);
-      const validId = textId
-        ? typeof row.id === 'string' && row.id.trim() !== '' && row.id.length <= 200
-        : typeof row.id === 'string' && UUID.test(row.id);
-      if (!validId) throw new ImportError(`${where} : identifiant manquant ou invalide.`);
+      if (typeof row.id !== 'string' || !UUID.test(row.id)) throw new ImportError(`${where} : identifiant manquant ou invalide.`);
       if (seen.has(row.id)) throw new ImportError(`${where} : identifiant ${row.id} en double dans le fichier.`);
       seen.add(row.id);
       const missing = required.filter((f) => isBlank(row[f]));
