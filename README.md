@@ -2,9 +2,9 @@
 
 # 🍷 VinoFlow
 
-**Your self-hosted wine cellar & bar management app**
+**Your self-hosted wine cellar management app**
 
-Modern, AI-powered wine cellar management with tasting notes, cocktail recipes, and sommelier recommendations — with a "Cockpit" interface and an MCP server to manage your cellar from Claude.
+Modern, AI-powered wine cellar management with tasting notes and sommelier recommendations — with a "Cockpit" interface and an MCP server to manage your cellar from Claude.
 
 [![CI](https://github.com/xener86/VinoFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/xener86/VinoFlow/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Custom-blue.svg)](LICENSE)
@@ -20,7 +20,6 @@ Modern, AI-powered wine cellar management with tasting notes, cocktail recipes, 
 - **Cockpit** — Dashboard, unified cellar view (List / Plan / Insights), command palette (⌘K)
 - **Wine Cellar** — Add, edit, and organize your wine collection
 - **Visual Cellar Map** — Drag & drop bottles on customizable rack layouts
-- **Bar & Spirits** — Manage your spirits collection with cocktail suggestions
 - **Tasting Notes** — Record tasting notes with flavor radar charts
 - **AI Sommelier** — Food pairing, menus, verticals and comparisons powered by Gemini and/or Claude
 - **Peak Windows** — AI-computed drinking windows per wine
@@ -70,7 +69,7 @@ VinoFlow is now running at **http://localhost:5001**. The first account can alwa
 
 ## Accounts & household model
 
-**VinoFlow is a shared household cellar, not a multi-tenant app.** Every account sees and edits the same wines, bottles, racks, spirits, tasting notes, journal and wishlist — there is no per-user isolation, by design. Only a few things are personal: sommelier feedback / taste profile, and who added a bottle.
+**VinoFlow is a shared household cellar, not a multi-tenant app.** Every account sees and edits the same wines, bottles, racks, tasting notes, journal and wishlist — there is no per-user isolation, by design. Only a few things are personal: sommelier feedback / taste profile, and who added a bottle.
 
 Consequences:
 

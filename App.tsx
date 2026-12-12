@@ -25,9 +25,6 @@ const Wishlist           = lazy(() => import('./pages/Wishlist').then(m => ({ de
 const CockpitCellarJournal = lazy(() => import('./pages/CockpitCellarJournal').then(m => ({ default: m.CockpitCellarJournal })));
 const RegionMap          = lazy(() => import('./pages/RegionMap').then(m => ({ default: m.RegionMap })));
 const EditWine           = lazy(() => import('./pages/EditWine').then(m => ({ default: m.EditWine })));
-const Bar                = lazy(() => import('./pages/Bar').then(m => ({ default: m.Bar })));
-const SpiritDetails      = lazy(() => import('./pages/SpiritDetails').then(m => ({ default: m.SpiritDetails })));
-const EditSpirit         = lazy(() => import('./pages/EditSpirit').then(m => ({ default: m.EditSpirit })));
 const PublicShare        = lazy(() => import('./pages/PublicShare').then(m => ({ default: m.PublicShare })));
 const ShareDinner        = lazy(() => import('./pages/ShareDinner').then(m => ({ default: m.ShareDinner })));
 
@@ -78,9 +75,6 @@ const AppRoutes: React.FC = () => {
         <Route path="/analytics" element={<Navigate to="/insights" replace />} />
         <Route path="/settings" element={<Suspense fallback={<PageLoader />}><Settings /></Suspense>} />
         <Route path="/sommelier" element={<Suspense fallback={<PageLoader />}><CockpitSommelier /></Suspense>} />
-        <Route path="/bar" element={<Suspense fallback={<PageLoader />}><Bar /></Suspense>} />
-        <Route path="/spirit/:id" element={<Suspense fallback={<PageLoader />}><SpiritDetails /></Suspense>} />
-        <Route path="/spirit/:id/edit" element={<Suspense fallback={<PageLoader />}><EditSpirit /></Suspense>} />
         <Route path="/tasting" element={<Suspense fallback={<PageLoader />}><CockpitTasting /></Suspense>} />
         <Route path="/tasting/:wineId" element={<Suspense fallback={<PageLoader />}><CockpitTasting /></Suspense>} />
         <Route path="/journal" element={<Suspense fallback={<PageLoader />}><CockpitCellarJournal /></Suspense>} />

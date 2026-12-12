@@ -196,66 +196,6 @@ export interface SensoryProfile {
 
 export type WineType = 'RED' | 'WHITE' | 'ROSE' | 'SPARKLING' | 'DESSERT' | 'FORTIFIED';
 
-export enum SpiritType {
-  WHISKY = 'WHISKY',
-  GIN = 'GIN',
-  VODKA = 'VODKA',
-  RUM = 'RUM',
-  TEQUILA = 'TEQUILA',
-  COGNAC = 'COGNAC',
-  VERMOUTH = 'VERMOUTH',
-  LIQUEUR = 'LIQUEUR',
-  BITTER = 'BITTER',
-  OTHER = 'OTHER'
-}
-
-export interface Spirit {
-  id: string;
-  name: string;
-  category: SpiritType;
-  distillery: string;
-  region?: string;
-  country?: string;
-  age?: string;
-  caskType?: string;
-  abv: number;
-  format: number;
-  description: string;
-  producerHistory: string;
-  tastingNotes: string;
-  aromaProfile: string[];
-  suggestedCocktails: string[];
-  culinaryPairings: string[];
-  enrichedByAi: boolean;
-  addedAt: string;
-  isOpened: boolean;
-  inventoryLevel: number;
-  isLuxury: boolean;
-}
-
-export interface CocktailIngredient {
-  name: string;
-  amount: number;
-  unit: 'ml' | 'cl' | 'oz' | 'dash' | 'spoon' | 'piece';
-  optional: boolean;
-}
-
-export interface CocktailRecipe {
-  id: string;
-  name: string;
-  category: 'CLASSIC' | 'MODERN' | 'TIKI' | 'SOUR' | 'HIGHBALL' | 'NON_ALCOHOLIC';
-  baseSpirit?: string;
-  ingredients: CocktailIngredient[];
-  instructions: string[];
-  glassType: string;
-  difficulty: 'Easy' | 'Medium' | 'Hard';
-  prepTime: number;
-  imageUrl?: string;
-  source: 'API' | 'MANUAL' | 'AI';
-  tags: string[];
-  isFavorite: boolean;
-}
-
 // Clés IA saisies dans les Réglages : envoyées au serveur, qui les utilise en
 // secours de ses propres clés (ALLOW_CLIENT_AI_KEYS). Aucun appel IA ne part du navigateur.
 export interface AIConfig {

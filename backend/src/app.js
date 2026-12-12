@@ -11,7 +11,6 @@ import authRouter from './routes/auth.js';
 import winesRouter from './routes/wines.js';
 import bottlesRouter from './routes/bottles.js';
 import racksRouter from './routes/racks.js';
-import spiritsRouter from './routes/spirits.js';
 import tastingsRouter from './routes/tastings.js';
 import historyRouter from './routes/history.js';
 import wishlistRouter from './routes/wishlist.js';
@@ -19,7 +18,6 @@ import sommelierRouter from './routes/sommelier.js';
 import cellarRouter from './routes/cellar.js';
 import aiRouter from './routes/ai.js';
 import enrichmentRouter from './routes/enrichment.js';
-import cocktailsRouter from './routes/cocktails.js';
 import importRouter from './routes/import.js';
 import quickAddRouter from './routes/quickAdd.js';
 import notificationsRouter from './routes/notifications.js';
@@ -70,8 +68,6 @@ app.use(
     '/api/wines/refresh-embeddings',
     '/api/enrichment/run',
     '/api/ai/identify-wine',
-    '/api/ai/enrich-spirit',
-    '/api/ai/cocktail',
     '/api/menuflow/tonight/resuggest',
     '/api/wines/:id/valuations/refresh',
     '/api/wines/:id/ratings/refresh',
@@ -86,7 +82,6 @@ app.use('/api', aiKeysFromHeaders);
 app.use('/api', winesRouter);
 app.use('/api', bottlesRouter);
 app.use('/api', racksRouter);
-app.use('/api', spiritsRouter);
 app.use('/api', tastingsRouter);
 app.use('/api', historyRouter);
 app.use('/api', wishlistRouter);
@@ -94,7 +89,6 @@ app.use('/api', sommelierRouter);
 app.use('/api', cellarRouter);
 app.use('/api', aiRouter);
 app.use('/api', enrichmentRouter);
-app.use('/api', cocktailsRouter);
 app.use('/api', importRouter);
 app.use('/api', quickAddRouter);
 app.use('/api', notificationsRouter);

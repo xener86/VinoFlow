@@ -669,7 +669,7 @@ server.tool(
     }
 );
 
-// --- Outils par domaine : bar, dégustations, écritures de cave, enrichissement,
+// --- Outils par domaine : dégustations, écritures de cave, enrichissement,
 // valeur de la cave, accord du soir (src/tools/) ---
 registerAll(server);
 

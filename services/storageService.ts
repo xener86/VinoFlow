@@ -1,4 +1,4 @@
-import { Wine, Bottle, CellarWine, Rack, Spirit, CocktailRecipe, AIConfig, JournalEntry, BottleLocation, WishlistItem, TastingNote, NewTastingNote, WineEnrichment, CsvImportPlan, CsvImportApplied, NotificationSettingsResponse, NotificationSettingsPatch, NotificationChannel, NewsletterPreview, MenuflowStatus, TonightResponse, CellarValue, WineValuation, WineValuations, MissingPriceRow, PublicShare, ShareLink, ShareSummary, DinnerShareDetail, DinnerShareInput, GlassId, GlassSettings } from '../types';
+import { Wine, Bottle, CellarWine, Rack, AIConfig, JournalEntry, BottleLocation, WishlistItem, TastingNote, NewTastingNote, WineEnrichment, CsvImportPlan, CsvImportApplied, NotificationSettingsResponse, NotificationSettingsPatch, NotificationChannel, NewsletterPreview, MenuflowStatus, TonightResponse, CellarValue, WineValuation, WineValuations, MissingPriceRow, PublicShare, ShareLink, ShareSummary, DinnerShareDetail, DinnerShareInput, GlassId, GlassSettings } from '../types';
 import type { ReadOutcome } from '../utils/quickAddQueue';
 import { withTimeout } from '../utils/labelImage';
 import { customAuth, clearSession } from './customAuth';
@@ -349,36 +349,6 @@ export const identifyWine = async (name: string, vintage?: number, hint?: string
     body: JSON.stringify({ name, vintage, hint }),
   });
   return handleResponse(response);
-};
-
-// Fiche d'un spiritueux ; null si l'IA est indisponible (ajout manuel).
-export const enrichSpirit = async (name: string, hint?: string): Promise<Partial<Spirit> | null> => {
-  try {
-    const response = await apiFetch(`${API_URL}/ai/enrich-spirit`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify({ name, hint }),
-    });
-    return await handleResponse(response);
-  } catch (error) {
-    console.error('enrichSpirit:', error);
-    return null;
-  }
-};
-
-// Cocktail sur mesure ; null si l'IA est indisponible.
-export const createCocktail = async (ingredients: string[], query: string): Promise<Partial<CocktailRecipe> | null> => {
-  try {
-    const response = await apiFetch(`${API_URL}/ai/cocktail`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify({ ingredients, query }),
-    });
-    return await handleResponse(response);
-  } catch (error) {
-    console.error('createCocktail:', error);
-    return null;
-  }
 };
 
 // Phase 7 - Modes de pairing avancés
@@ -814,127 +784,6 @@ export const reorderRack = async (id: string, direction: 'left' | 'right'): Prom
     });
 };
 
-// --- SPIRIT FUNCTIONS ---
-
-export const getSpirits = async (): Promise<Spirit[]> => {
-  const response = await apiFetch(`${API_URL}/spirits`, { headers: getHeaders() });
-  return handleResponse(response);
-};
-
-export const getSpiritById = async (id: string): Promise<Spirit | undefined> => {
-  const response = await apiFetch(`${API_URL}/spirits/${id}`, { headers: getHeaders() });
-  if (!response.ok) return undefined;
-  return response.json();
-};
-
-export const saveSpirit = async (spirit: Spirit): Promise<void> => {
-  // Check existence
-  const existing = await getSpiritById(spirit.id);
-  const method = existing ? 'PUT' : 'POST';
-  const url = existing ? `${API_URL}/spirits/${spirit.id}` : `${API_URL}/spirits`;
-
-  const response = await apiFetch(url, {
-      method,
-      headers: getHeaders(),
-      body: JSON.stringify(spirit)
-  });
-  await handleResponse(response);
-};
-
-export const deleteSpirit = async (id: string): Promise<void> => {
-  const response = await apiFetch(`${API_URL}/spirits/${id}`, {
-      method: 'DELETE',
-      headers: getHeaders()
-  });
-  await handleResponse(response);
-};
-
-// --- COCKTAIL FUNCTIONS ---
-
-// Recettes enregistrées hors ligne (ancien fallback quand /api/cocktails
-// n'existait pas) : reprises dans l'API dès qu'elle répond, puis effacées.
-const LOCAL_COCKTAILS_KEY = 'vf_cocktails';
-
-const readLocalCocktails = (): CocktailRecipe[] => {
-    try {
-        const parsed = JSON.parse(localStorage.getItem(LOCAL_COCKTAILS_KEY) || '[]');
-        return Array.isArray(parsed) ? parsed : [];
-    } catch {
-        return [];
-    }
-};
-
-const postCocktail = async (recipe: CocktailRecipe): Promise<CocktailRecipe> => {
-    const response = await apiFetch(`${API_URL}/cocktails`, {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify(recipe)
-    });
-    return handleResponse(response);
-};
-
-// Le POST étant un upsert par id, une reprise interrompue peut être rejouée sans doublon.
-const migrateLocalCocktails = async (): Promise<boolean> => {
-    const pending = readLocalCocktails();
-    if (pending.length === 0) return false;
-    const remaining: CocktailRecipe[] = [];
-    for (const recipe of pending) {
-        try {
-            await postCocktail(recipe);
-        } catch (e) {
-            console.warn('Reprise du cocktail local impossible', recipe?.name, e);
-            // Rejetée par l'API (400) : inutile de la retenter à chaque chargement.
-            if (!(e instanceof Error && e.message.startsWith('API Error: 400'))) remaining.push(recipe);
-        }
-    }
-    if (remaining.length) localStorage.setItem(LOCAL_COCKTAILS_KEY, JSON.stringify(remaining));
-    else localStorage.removeItem(LOCAL_COCKTAILS_KEY);
-    return remaining.length < pending.length;
-};
-
-export const getCocktails = async (): Promise<CocktailRecipe[]> => {
-    let response: Response;
-    try {
-        response = await apiFetch(`${API_URL}/cocktails`, { headers: getHeaders() });
-    } catch {
-        return readLocalCocktails(); // API injoignable : recettes locales seulement
-    }
-    if (response.status === 404) return readLocalCocktails(); // backend sans la route
-    const cocktails: CocktailRecipe[] = (await handleResponse(response)) || [];
-    if (await migrateLocalCocktails()) return getCocktails();
-    return cocktails;
-};
-
-export const saveCocktail = async (recipe: CocktailRecipe): Promise<void> => {
-    try {
-        await postCocktail(recipe);
-    } catch (e) {
-        // Données refusées : on remonte l'erreur plutôt que de la masquer en local.
-        if (e instanceof Error && /^API Error: (400|401)/.test(e.message)) throw e;
-        console.warn('API cocktails indisponible, recette gardée localement', e);
-        const cocktails = readLocalCocktails().filter(c => c.id !== recipe.id);
-        cocktails.push(recipe);
-        localStorage.setItem(LOCAL_COCKTAILS_KEY, JSON.stringify(cocktails));
-    }
-};
-
-export const updateCocktail = async (id: string, updates: Partial<CocktailRecipe>): Promise<CocktailRecipe> => {
-    const response = await apiFetch(`${API_URL}/cocktails/${encodeURIComponent(id)}`, {
-        method: 'PUT',
-        headers: getHeaders(),
-        body: JSON.stringify(updates)
-    });
-    return handleResponse(response);
-};
-
-export const deleteCocktail = async (id: string): Promise<void> => {
-    const response = await apiFetch(`${API_URL}/cocktails/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        headers: getHeaders()
-    });
-    await handleResponse(response);
-};
-
 // --- TASTING NOTES ---
 
 export const getTastingNotes = async (): Promise<TastingNote[]> => {
@@ -1039,26 +888,23 @@ export const saveAIConfig = (config: AIConfig): void => {
 
 export const exportFullData = async (): Promise<string> => {
   // On récupère tout depuis l'API
-  const [wines, bottles, racks, spirits, notes, history, wishlist, cocktails] = await Promise.all([
+  // Le bar (spiritueux, cocktails) vit désormais dans CocktailFlow : hors sauvegarde.
+  const [wines, bottles, racks, notes, history, wishlist] = await Promise.all([
       getWines(),
       getBottles(),
       getRacks(),
-      getSpirits(),
       getTastingNotes(),
       getCellarJournal(),
-      getWishlist(),
-      getCocktails()
+      getWishlist()
   ]);
 
   const data = {
     wines,
     bottles,
     racks,
-    spirits,
     tastingNotes: notes,
     history,
     wishlist,
-    cocktails,
     timestamp: new Date().toISOString()
   };
   

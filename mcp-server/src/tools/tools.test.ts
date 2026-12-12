@@ -21,7 +21,6 @@ describe('enregistrement', () => {
         const { tools } = setup();
         const names = [...tools.keys()];
         expect(names).toEqual(expect.arrayContaining([
-            'list_spirits', 'get_spirit', 'add_spirit', 'update_spirit', 'list_cocktails', 'save_cocktail', 'generate_cocktail',
             'list_tasting_notes', 'add_tasting_note', 'list_wishlist', 'add_wishlist_item',
             'move_bottle', 'gift_bottle', 'add_bottles', 'update_wine', 'set_wine_peak',
             'enrich_wine', 'get_wine_enrichment', 'get_enrichment_status', 'run_enrichment', 'identify_wine', 'get_ai_usage',
@@ -30,28 +29,8 @@ describe('enregistrement', () => {
             'get_tonight_pairing', 'suggest_another_tonight', 'preview_newsletter', 'get_menuflow_status',
         ]));
         expect(names.filter((n) => /delete|remove|import|restore/.test(n))).toEqual([]);
-    });
-});
-
-describe('bar', () => {
-    it('update_spirit relit le spiritueux et renvoie l’objet complet (PUT remplace tout)', async () => {
-        const { calls } = mockBackend((c) => (c.method === 'GET' && c.path === '/spirits/s1'
-            ? { body: { id: 's1', name: 'Lagavulin 16', category: 'WHISKY', inventoryLevel: 80, isOpened: true } } : undefined));
-        const { call } = setup();
-        const r = await call('update_spirit', { spirit_id: 's1', inventory_level: 35 });
-        expect(r.isError).toBe(false);
-        expect(calls.find((c) => c.method === 'PUT')).toEqual({
-            method: 'PUT', path: '/spirits/s1',
-            body: { id: 's1', name: 'Lagavulin 16', category: 'WHISKY', inventoryLevel: 35, isOpened: true },
-        });
-    });
-
-    it('generate_cocktail interroge le barman IA', async () => {
-        const { calls } = mockBackend(() => ({ body: { name: 'Penicillin', ingredients: [{ name: 'Whisky', amount: 6, unit: 'cl' }], instructions: ['Secouer'] } }));
-        const { call } = setup();
-        const r = await call('generate_cocktail', { query: 'un cocktail fumé', ingredients: ['Lagavulin'] });
-        expect(calls[0]).toEqual({ method: 'POST', path: '/ai/cocktail', body: { query: 'un cocktail fumé', ingredients: ['Lagavulin'] } });
-        expect(r.text).toContain('Penicillin');
+        // Le bar est servi par CocktailFlow : plus aucun outil spiritueux ou cocktail.
+        expect(names.filter((n) => /spirit|cocktail/.test(n))).toEqual([]);
     });
 });
 
