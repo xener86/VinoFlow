@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
+import { serializeWine } from '../utils/wine.js';
 import { convertKeysToCamelCase } from '../utils/case.js';
 import { loadInventory } from '../services/inventory.js';
 import { pairForDish } from '../sommelier/pairForDish.js';
 import { quickPicks } from '../pairings/service.js';
-import { suggestDishesForWine, pairMenu, explainPairing } from '../sommelier/coordinator.js';
+import { suggestDishesForWine, explainPairing } from '../sommelier/coordinator.js';
+import { pairMenu } from '../sommelier/cellarPairing.js';
 import { applyFeedback, getTasteProfile, upsertTasteProfile } from '../sommelier/tasteProfile.js';
 import { drinkBeforeAlerts, anticipationForEvent, purchaseSuggestions } from '../sommelier/proactive.js';
 import { buildVerticalTasting, compareForDish, blindTasting } from '../sommelier/advanced.js';
@@ -16,7 +18,7 @@ const router = Router();
 
 // ========== SOMMELIER V2 ENDPOINTS ==========
 
-// Run the full pairing pipeline (LLM1 → rules → score → LLM2)
+// Accord sur toute la cave, en un appel IA (sommelier/cellarPairing.js)
 router.post('/sommelier/pair', async (req, res) => {
   try {
     const { dish, context, skipCache } = req.body;
@@ -64,7 +66,7 @@ router.post('/sommelier/feedback', async (req, res) => {
     if (userId && wineId) {
       const wineRes = await pool.query('SELECT * FROM wines WHERE id = $1', [wineId]);
       if (wineRes.rows.length > 0) {
-        const wine = convertKeysToCamelCase(wineRes.rows[0]);
+        const wine = serializeWine(wineRes.rows[0]);
         const current = await getTasteProfile(pool, userId);
         const next = applyFeedback(current, wine, rating);
         await upsertTasteProfile(pool, userId, next);
@@ -85,7 +87,7 @@ router.post('/sommelier/reverse-pair', async (req, res) => {
     if (!wineId) return res.status(400).json({ error: 'wineId required' });
     const wineRes = await pool.query('SELECT * FROM wines WHERE id = $1', [wineId]);
     if (wineRes.rows.length === 0) return res.status(404).json({ error: 'Wine not found' });
-    const wine = convertKeysToCamelCase(wineRes.rows[0]);
+    const wine = serializeWine(wineRes.rows[0]);
     const result = await suggestDishesForWine(wine);
     res.json(result);
   } catch (error) {
@@ -104,7 +106,7 @@ router.post('/sommelier/menu', async (req, res) => {
     const userId = req.user?.userId;
     const inventory = await loadInventory();
     const tasteProfile = userId ? await getTasteProfile(pool, userId) : null;
-    const result = await pairMenu({ pool, inventory, dishes, userId, userFeedback: [], tasteProfile });
+    const result = await pairMenu({ inventory, dishes, tasteProfile });
     res.json(result);
   } catch (error) {
     console.error('Menu pair error:', error);
@@ -119,7 +121,7 @@ router.post('/sommelier/explain', async (req, res) => {
     if (!dish || !wineId) return res.status(400).json({ error: 'dish and wineId required' });
     const wineRes = await pool.query('SELECT * FROM wines WHERE id = $1', [wineId]);
     if (wineRes.rows.length === 0) return res.status(404).json({ error: 'Wine not found' });
-    const wine = convertKeysToCamelCase(wineRes.rows[0]);
+    const wine = serializeWine(wineRes.rows[0]);
     const explanation = await explainPairing(dish, wine, criteria);
     res.json({ explanation });
   } catch (error) {

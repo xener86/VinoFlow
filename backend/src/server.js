@@ -1,9 +1,8 @@
-// Bootstrap : vérification de la base, migrations, démarrage HTTP, préchauffage du cache.
+// Bootstrap : vérification de la base, migrations, démarrage HTTP.
 import 'dotenv/config';
 import app from './app.js';
 import { pool } from './db.js';
 import { runMigrations } from './migrations.js';
-import { prewarmCommonDishes } from './sommelier/prewarm.js';
 import { startScheduler } from './enrichment/scheduler.js';
 import { startNotificationScheduler } from './notifications/scheduler.js';
 import { startValuationScheduler } from './valuation/scheduler.js';
@@ -33,8 +32,6 @@ try {
 // Start server
 app.listen(port, () => {
   console.log(`🍷 VinoFlow Backend running on port ${port}`);
-  // Run pre-warming in background after server is up
-  setTimeout(() => { prewarmCommonDishes().catch(() => {}); }, 5000);
   // Surveillance des fiches : enrichissement des nouveaux vins et revérification
   // périodique (mensuelle / trimestrielle / annuelle selon le niveau atteint).
   startScheduler();

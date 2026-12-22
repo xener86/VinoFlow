@@ -46,23 +46,23 @@ afterEach(() => {
 
 describe('resolveTask', () => {
   it('modèles par défaut par tâche', () => {
-    expect(ai.resolveTask('extract-criteria')).toMatchObject({ provider: 'claude', model: 'claude-haiku-4-5', maxTokens: 2048 });
-    expect(ai.resolveTask('argue')).toMatchObject({ provider: 'claude', model: 'claude-sonnet-5-5', effort: 'low' });
-    expect(ai.resolveTask('critique').model).toBe('claude-haiku-4-5');
-    expect(ai.resolveTask('enrich-wine')).toMatchObject({ model: 'claude-sonnet-5-5', fallback: null });
-    expect(ai.resolveTask('ocr')).toMatchObject({ provider: 'gemini', model: 'gemini-3.8-flash', fallback: { provider: 'claude', model: 'claude-sonnet-5-5' } });
+    expect(ai.resolveTask('cocktail')).toMatchObject({ provider: 'claude', model: 'claude-haiku-4-5', maxTokens: 2048 });
+    expect(ai.resolveTask('argue')).toMatchObject({ provider: 'claude', model: 'claude-sonnet-5-6', effort: 'low' });
+    expect(ai.resolveTask('identify-wine').model).toBe('claude-haiku-4-5');
+    expect(ai.resolveTask('enrich-wine')).toMatchObject({ model: 'claude-sonnet-5-6', fallback: null });
+    expect(ai.resolveTask('ocr')).toMatchObject({ provider: 'gemini', model: 'gemini-3.8-flash', fallback: { provider: 'claude', model: 'claude-sonnet-5-6' } });
     expect(ai.resolveTask('embedding').model).toBe('gemini-embedding-001');
     expect(() => ai.resolveTask('nope')).toThrow(/Unknown task/);
   });
 
   it('surcharges par variables d’environnement', () => {
-    vi.stubEnv('VINOFLOW_MODEL_EXTRACT_CRITERIA', 'claude-sonnet-5-5');
-    vi.stubEnv('VINOFLOW_MAX_TOKENS_EXTRACT_CRITERIA', '999');
+    vi.stubEnv('VINOFLOW_MODEL_COCKTAIL', 'claude-sonnet-5-6');
+    vi.stubEnv('VINOFLOW_MAX_TOKENS_COCKTAIL', '999');
     vi.stubEnv('VINOFLOW_EFFORT_ARGUE', 'medium');
-    vi.stubEnv('VINOFLOW_PROVIDER_CRITIQUE', 'gemini');
-    expect(ai.resolveTask('extract-criteria')).toMatchObject({ model: 'claude-sonnet-5-5', maxTokens: 999 });
+    vi.stubEnv('VINOFLOW_PROVIDER_IDENTIFY_WINE', 'gemini');
+    expect(ai.resolveTask('cocktail')).toMatchObject({ model: 'claude-sonnet-5-6', maxTokens: 999 });
     expect(ai.resolveTask('argue').effort).toBe('medium');
-    expect(ai.resolveTask('critique')).toMatchObject({ provider: 'gemini', model: 'gemini-3.8-flash' });
+    expect(ai.resolveTask('identify-wine')).toMatchObject({ provider: 'gemini', model: 'gemini-3.8-flash' });
   });
 });
 
@@ -70,7 +70,7 @@ describe('buildClaudeParams', () => {
   it('prompt système mis en cache, schéma et effort dans output_config', () => {
     const p = ai.buildClaudeParams(ai.resolveTask('argue'), { system: 'S', user: 'U', schema: SCHEMA });
     expect(p).toMatchObject({
-      model: 'claude-sonnet-5-5',
+      model: 'claude-sonnet-5-6',
       max_tokens: 8000,
       system: [{ type: 'text', text: 'S', cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: [{ type: 'text', text: 'U' }] }],
@@ -79,7 +79,7 @@ describe('buildClaudeParams', () => {
   });
 
   it('pas de paramètre effort sur Haiku 4.5', () => {
-    const p = ai.buildClaudeParams({ ...ai.resolveTask('critique'), effort: 'low' }, { user: 'U', schema: SCHEMA });
+    const p = ai.buildClaudeParams({ ...ai.resolveTask('identify-wine'), effort: 'low' }, { user: 'U', schema: SCHEMA });
     expect(p.output_config).toEqual({ format: { type: 'json_schema', schema: SCHEMA } });
     expect(p).not.toHaveProperty('system');
   });
@@ -122,17 +122,17 @@ describe('generateStructured', () => {
   it('Sonnet 5.5 : endpoint beta avec repli serveur sur refus', async () => {
     anthropic.betaCreate.mockResolvedValue(claudeReply('{"ok":true}'));
     const r = await ai.generateStructured('argue', { system: 'S', user: 'U', schema: SCHEMA });
-    expect(r).toMatchObject({ data: { ok: true }, provider: 'claude', model: 'claude-sonnet-5-5' });
+    expect(r).toMatchObject({ data: { ok: true }, provider: 'claude', model: 'claude-sonnet-5-6' });
     expect(anthropic.betaCreate.mock.calls[0][0]).toMatchObject({ betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' });
     expect(anthropic.create).not.toHaveBeenCalled();
   });
 
   it('Haiku : endpoint standard ; journal ai_calls avec tokens et coût', async () => {
     anthropic.create.mockResolvedValue(claudeReply('{"ok":true}'));
-    await ai.generateJson('critique', { user: 'U', schema: SCHEMA });
+    await ai.generateJson('identify-wine', { user: 'U', schema: SCHEMA });
     const [sql, params] = dbQuery.mock.calls[0];
     expect(sql).toMatch(/INSERT INTO ai_calls/);
-    expect(params.slice(0, 4)).toEqual(['critique', 'claude', 'claude-haiku-4-5', true]);
+    expect(params.slice(0, 4)).toEqual(['identify-wine', 'claude', 'claude-haiku-4-5', true]);
     expect(params.slice(5, 9)).toEqual([100, 20, 50, 0]);
     expect(params[10]).toBeCloseTo((100 * 1 + 20 * 5 + 50 * 0.1) / 1e6, 9);
   });
@@ -161,7 +161,7 @@ describe('generateStructured', () => {
   it('repli direct si le fournisseur principal n’a pas de clé', async () => {
     vi.stubEnv('ANTHROPIC_API_KEY', '');
     gemini.generateContent.mockResolvedValue({ text: '{"ok":true}' });
-    await ai.generateJson('extract-criteria', { user: 'U', schema: SCHEMA });
+    await ai.generateJson('cocktail', { user: 'U', schema: SCHEMA });
     expect(anthropic.create).not.toHaveBeenCalled();
   });
 
@@ -187,8 +187,8 @@ describe('embedTexts', () => {
 
 describe('estimateCost', () => {
   it('tokens + recherches web, remise Batch', () => {
-    expect(ai.estimateCost({ model: 'claude-sonnet-5-5', inputTokens: 1e6, outputTokens: 1e5, webSearches: 3 })).toBeCloseTo(2 + 1 + 0.03, 9);
-    expect(ai.estimateCost({ model: 'claude-sonnet-5-5', inputTokens: 1e6, batch: true })).toBeCloseTo(1, 9);
+    expect(ai.estimateCost({ model: 'claude-sonnet-5-6', inputTokens: 1e6, outputTokens: 1e5, webSearches: 3 })).toBeCloseTo(2 + 1 + 0.03, 9);
+    expect(ai.estimateCost({ model: 'claude-sonnet-5-6', inputTokens: 1e6, batch: true })).toBeCloseTo(1, 9);
     expect(ai.estimateCost({ model: 'gemini-3.8-flash', inputTokens: 1e6 })).toBeNull();
   });
 });

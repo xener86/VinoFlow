@@ -1,11 +1,9 @@
-// Accord mets-vin sur la cave : agent à outils (flag VINOFLOW_SOMMELIER_AGENT +
-// Claude configuré) avec repli sur le pipeline. Partagé par POST /sommelier/pair,
-// la passerelle MenuFlow (conseil par dîner) et « Une autre idée ».
+// Accord mets-vin sur la cave, avec cache 24 h par compte. Partagé par
+// POST /sommelier/pair, la passerelle MenuFlow (conseil par dîner) et « Une
+// autre idée ». Le choix lui-même est dans cellarPairing.js.
 import { pool } from '../db.js';
 import { loadInventory } from '../services/inventory.js';
-import { isProviderConfigured } from '../services/aiService.js';
-import { runAgentPairing } from './agent.js';
-import { runPairing } from './coordinator.js';
+import { pairFromCellar } from './cellarPairing.js';
 import { getTasteProfile } from './tasteProfile.js';
 import { computeCaveHash, getResultCache, setResultCache } from './cache.js';
 
@@ -24,56 +22,28 @@ const loadUserFeedback = async (userId) => {
 export const pairForDish = async ({ dish, context = {}, userId = null, skipCache = false, exclude = [], inventory: provided } = {}) => {
   const excluded = new Set(exclude);
   const inventory = (provided ?? await loadInventory()).filter((w) => !excluded.has(w.id));
-  const userFeedback = userId ? await loadUserFeedback(userId) : [];
-  const tasteProfile = userId ? await getTasteProfile(pool, userId) : null;
+  const inStock = inventory.filter((w) => (w.inventoryCount ?? 0) > 0);
 
-  // Sommelier en un appel avec outils (flag) — voir sommelier/agent.js.
-  // En cas d'échec (pas de clé Claude, erreur API), on retombe sur le pipeline.
-  if (process.env.VINOFLOW_SOMMELIER_AGENT === 'true' && isProviderConfigured('claude')) {
-    const inStock = inventory.filter((w) => (w.inventoryCount ?? 0) > 0);
-    // Même cache 24 h que le pipeline, sous une clé distincte : un accord de
-    // repli ne doit pas remplacer celui de l'agent. Le cache ne bloque jamais.
-    const cacheable = Boolean(userId) && excluded.size === 0 && Object.keys(context || {}).length === 0;
-    const cacheKey = `agent:${computeCaveHash(inStock)}`;
-    if (cacheable && !skipCache) {
-      const cached = await getResultCache(pool, dish, cacheKey, userId)
-        .catch((e) => { console.warn('Lecture du cache des accords impossible :', e.message); return null; });
-      if (cached) return { ...cached, fromCache: 'level2' };
-    }
-    try {
-      const agent = await runAgentPairing({ inventory, dish, tasteProfile, userFeedback });
-      const result = {
-        criteria: null,
-        candidates: agent.candidates,
-        picks: agent.picks,
-        critique: null,
-        fromCache: null,
-        cave_size: inStock.length,
-        cave_after_filter: null,
-        engine: 'agent',
-        turns: agent.turns,
-      };
-      const { safe, personal, creative } = agent.picks;
-      if (cacheable && (safe || personal || creative)) {
-        await setResultCache(pool, dish, cacheKey, userId, result)
-          .catch((e) => console.warn('Écriture du cache des accords impossible :', e.message));
-      }
-      return result;
-    } catch (error) {
-      console.warn('Sommelier agent en échec, repli sur le pipeline :', error.message);
-    }
+  // Le cache ne bloque jamais l'accord. Un accord sous contraintes ou avec des
+  // vins exclus n'y entre pas.
+  const cacheable = Boolean(userId) && excluded.size === 0 && Object.keys(context || {}).length === 0;
+  const cacheKey = `cave:${computeCaveHash(inStock)}`;
+  if (cacheable && !skipCache) {
+    const cached = await getResultCache(pool, dish, cacheKey, userId)
+      .catch((e) => { console.warn('Lecture du cache des accords impossible :', e.message); return null; });
+    if (cached) return { ...cached, fromCache: 'level2' };
   }
 
-  return runPairing({
-    pool,
-    inventory,
-    dish,
-    context: context || {},
-    userId,
-    userFeedback,
-    tasteProfile,
-    skipCache: Boolean(skipCache) || excluded.size > 0,
-  });
+  const userFeedback = userId ? await loadUserFeedback(userId) : [];
+  const tasteProfile = userId ? await getTasteProfile(pool, userId) : null;
+  const result = await pairFromCellar({ inventory, dish, constraints: context?.constraints, tasteProfile, userFeedback });
+
+  const { safe, personal, creative } = result.picks;
+  if (cacheable && (safe || personal || creative)) {
+    await setResultCache(pool, dish, cacheKey, userId, result)
+      .catch((e) => console.warn('Écriture du cache des accords impossible :', e.message));
+  }
+  return result;
 };
 
 export const pickInStock = (result, inventoryById) => {

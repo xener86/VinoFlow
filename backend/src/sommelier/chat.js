@@ -1,16 +1,16 @@
 // Discussion avec le sommelier après un accord. Sans état côté modèle : chaque
 // tour reconstruit le prompt (cave en stock compacte + accord + historique).
-// Moteur : Messages API (défaut) ou Claude Code sur l'abonnement
-// (SOMMELIER_CHAT_ENGINE=claude-code), même prompt et même schéma.
+// Moteur : celui des accords (cellarPairing.js), même prompt et même schéma.
 import { generateStructured, isProviderConfigured } from '../services/aiService.js';
-import { claudeCodeAvailable, runClaudeCode } from '../enrichment/engines.js';
+import { runClaudeCode } from '../enrichment/engines.js';
+import { sommelierEngine } from './cellarPairing.js';
 import { getPeakWindow } from './peakWindow.js';
 import { CHAT_REPLY_SCHEMA } from './schemas.js';
 
 export const MAX_HISTORY = 12;
 export const MAX_MESSAGE_CHARS = 2000;
 // Claude Code : un tour doit tenir sous le délai du proxy (nginx : 60 s par défaut).
-export const CLAUDE_CODE_CHAT_TIMEOUT_MS = 50_000;
+export const CLAUDE_CODE_CHAT_TIMEOUT_MS = 45_000;
 const MAX_HISTORY_CHARS = 1500;
 
 const SYSTEM = `Vous êtes un sommelier français, chaleureux et précis, qui conseille à partir de la cave personnelle de l'utilisateur. Vous le vouvoyez.
@@ -64,14 +64,8 @@ export const validateReply = (raw, inStock, dish) => {
   return { reply: String(raw?.reply || '').trim(), wineIds, revisedDish };
 };
 
-export const chatEngine = () => {
-  const wanted = (process.env.SOMMELIER_CHAT_ENGINE || 'api').toLowerCase();
-  if (wanted === 'claude-code') {
-    if (claudeCodeAvailable()) return 'claude-code';
-    console.warn('[sommelier-chat] SOMMELIER_CHAT_ENGINE=claude-code mais Claude Code indisponible (binaire ou CLAUDE_CODE_OAUTH_TOKEN) : repli API');
-  }
-  return 'api';
-};
+/** Même moteur que les accords ; SOMMELIER_CHAT_ENGINE permet de le régler à part. */
+export const chatEngine = () => sommelierEngine(process.env.SOMMELIER_CHAT_ENGINE || process.env.SOMMELIER_ENGINE);
 
 /**
  * Un tour de discussion.
@@ -82,7 +76,7 @@ export const answerQuestion = async (params) => {
   const inStock = params.inventory.filter((w) => (w.inventoryCount ?? 0) > 0);
   if (chatEngine() === 'claude-code') {
     try {
-      const { data } = await runClaudeCode(user, { schema: CHAT_REPLY_SCHEMA, systemPrompt: system, task: 'sommelier-chat', timeoutMs: CLAUDE_CODE_CHAT_TIMEOUT_MS });
+      const { data } = await runClaudeCode(user, { schema: CHAT_REPLY_SCHEMA, systemPrompt: system, task: 'sommelier-chat', webTools: false, replaceSystem: true, effort: 'low', timeoutMs: CLAUDE_CODE_CHAT_TIMEOUT_MS });
       return { ...validateReply(data, inStock, params.dish), engine: 'claude-code' };
     } catch (error) {
       if (!isProviderConfigured('claude') && !isProviderConfigured('gemini')) throw error;

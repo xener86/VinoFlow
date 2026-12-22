@@ -56,7 +56,13 @@ describe('validateReply', () => {
 });
 
 describe('chatEngine', () => {
-  it('api par défaut', () => { expect(chatEngine()).toBe('api'); });
+  it('abonnement par défaut s’il est prêt, sinon api', () => {
+    expect(chatEngine()).toBe('api');
+    engines.claudeCodeAvailable.mockReturnValue(true);
+    expect(chatEngine()).toBe('claude-code');
+    vi.stubEnv('SOMMELIER_CHAT_ENGINE', 'api');
+    expect(chatEngine()).toBe('api');
+  });
   it('claude-code seulement si disponible, sinon repli api', () => {
     vi.stubEnv('SOMMELIER_CHAT_ENGINE', 'claude-code');
     expect(chatEngine()).toBe('api');
@@ -77,7 +83,7 @@ describe('answerQuestion', () => {
     engines.claudeCodeAvailable.mockReturnValue(true);
     engines.runClaudeCode.mockResolvedValue({ data: { reply: 'r', wine_ids: ['w1', 'w2'], revised_dish: null } });
     const r = await answerQuestion({ dish: 'd', pairing, inventory, messages: [], question: 'q' });
-    expect(engines.runClaudeCode).toHaveBeenCalledWith(expect.stringContaining('Utilisateur : q'), expect.objectContaining({ task: 'sommelier-chat', schema: expect.any(Object), systemPrompt: expect.any(String), timeoutMs: 50_000 }));
+    expect(engines.runClaudeCode).toHaveBeenCalledWith(expect.stringContaining('Utilisateur : q'), expect.objectContaining({ task: 'sommelier-chat', schema: expect.any(Object), systemPrompt: expect.any(String), timeoutMs: 45_000, webTools: false }));
     expect(r).toEqual({ reply: 'r', wineIds: ['w1'], revisedDish: null, engine: 'claude-code' });
     expect(ai.generateStructured).not.toHaveBeenCalled();
   });

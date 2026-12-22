@@ -184,14 +184,14 @@ describe('moteur Claude Code', () => {
   it('appelle claude -p avec le schéma, les outils web et le modèle complet', async () => {
     const runner = vi.fn(async () => ({
       code: 0,
-      stdout: JSON.stringify({ is_error: false, structured_output: { basis: 'EXACT' }, total_cost_usd: 0.12, usage: { input_tokens: 10, output_tokens: 5 }, modelUsage: { 'claude-sonnet-5-5': { webSearchRequests: 4 } } }),
+      stdout: JSON.stringify({ is_error: false, structured_output: { basis: 'EXACT' }, total_cost_usd: 0.12, usage: { input_tokens: 10, output_tokens: 5 }, modelUsage: { 'claude-sonnet-5-6': { webSearchRequests: 4 } } }),
     }));
     const r = await runClaudeCode('prompt', { runner });
-    expect(r).toMatchObject({ data: { basis: 'EXACT' }, engine: 'claude-code', model: 'claude-sonnet-5-5', usage: { webSearches: 4 } });
+    expect(r).toMatchObject({ data: { basis: 'EXACT' }, engine: 'claude-code', model: 'claude-sonnet-5-6', usage: { webSearches: 4 } });
     const [args, input] = runner.mock.calls[0];
     expect(input).toBe('prompt');
     expect(args).toEqual(expect.arrayContaining(['-p', '--json-schema', '--no-session-persistence', '--strict-mcp-config']));
-    expect(args[args.indexOf('--model') + 1]).toBe('claude-sonnet-5-5');
+    expect(args[args.indexOf('--model') + 1]).toBe('claude-sonnet-5-6');
     expect(args[args.indexOf('--tools') + 1]).toBe('WebSearch,WebFetch');
   });
 

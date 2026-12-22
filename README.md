@@ -118,7 +118,7 @@ Without `SWEEGO_API_KEY`, nothing is sent: the reset link is written to the back
 
 ### AI Providers (Optional)
 
-The AI features work with **Anthropic Claude**, **Google Gemini**, or both. Each task has its own default model — Claude Haiku 4.5 for dish analysis and critique, Claude Sonnet 5.5 for pairing arguments and enrichment (with web search), Gemini Flash for label OCR, `gemini-embedding-001` for embeddings — and falls back to the other provider when the first one is missing or fails (except enrichment, which never guesses without web search). Outputs use native structured JSON on both providers.
+The AI features work with **Anthropic Claude**, **Google Gemini**, or both. Each task has its own default model — Claude Sonnet 5.6 for food pairing (one call that reads the whole cellar, on a Claude subscription when `CLAUDE_CODE_OAUTH_TOKEN` is set) and enrichment (with web search), Gemini Flash for label OCR, `gemini-embedding-001` for embeddings — and falls back to the other provider when the first one is missing or fails (except enrichment, which never guesses without web search). Outputs use native structured JSON on both providers.
 
 Set the keys in `.env` (`GEMINI_API_KEY`, `ANTHROPIC_API_KEY`) — recommended — or in the app's **Settings** page (stored in the browser, see [Security](#security)). Per-task overrides (`VINOFLOW_PROVIDER_*`, `VINOFLOW_MODEL_*`, `VINOFLOW_MAX_TOKENS_*`, `VINOFLOW_EFFORT_*`) are documented in `.env.example`.
 

@@ -107,7 +107,7 @@ server.tool(
     'Add a new wine to the cellar with specified details and bottle count',
     {
         name: z.string().describe('Wine name / domaine'),
-        vintage: z.number().describe('Vintage year'),
+        vintage: z.number().nullable().describe('Vintage year; null when the wine has none (non-vintage). Never guess it'),
         producer: z.string().optional().describe('Producer name'),
         region: z.string().optional().describe('Wine region'),
         appellation: z.string().optional().describe('Wine appellation'),
@@ -131,7 +131,7 @@ server.tool(
                 cuvee: args.cuvee,
             }, args.quantity || 1);
 
-            return { content: [{ type: 'text' as const, text: `Wine added!\n- Name: ${args.name}\n- Vintage: ${args.vintage}\n- Bottles: ${args.quantity || 1}\n- ID: ${id}` }] };
+            return { content: [{ type: 'text' as const, text: `Wine added!\n- Name: ${args.name}\n- Vintage: ${args.vintage ?? 'none'}\n- Bottles: ${args.quantity || 1}\n- ID: ${id}` }] };
         } catch (e: any) {
             return { content: [{ type: 'text' as const, text: `Error: ${e.message}` }], isError: true };
         }
@@ -348,7 +348,7 @@ server.tool(
             };
             const text = [
                 `# Accords pour: ${dish}`,
-                `Cave: ${result.cave_size} vins → ${result.cave_after_filter} après pré-filtrage`,
+                `Cave: ${result.cave_after_filter ?? result.cave_size} vins lus sur ${result.cave_size} en stock`,
                 '',
                 formatPick('🛡️ SAFE (classique)', result.picks.safe),
                 formatPick('💖 PERSONAL (selon vos goûts)', result.picks.personal),

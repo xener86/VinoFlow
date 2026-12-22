@@ -60,9 +60,9 @@ services:
       # Passerelle MenuFlow (planning des dîners) : jeton MenuFlow « write »
       - MENUFLOW_URL=${MENUFLOW_URL:-}
       - MENUFLOW_TOKEN=${MENUFLOW_TOKEN:-}
-      # Sommelier en un appel avec outils (repli automatique sur le pipeline en cas d'échec)
-      - VINOFLOW_SOMMELIER_AGENT=${VINOFLOW_SOMMELIER_AGENT:-true}
-      - SOMMELIER_CHAT_ENGINE=${SOMMELIER_CHAT_ENGINE:-api}
+      # Sommelier : abonnement Claude si le jeton est là, sinon API (auto | claude-code | api)
+      - SOMMELIER_ENGINE=${SOMMELIER_ENGINE:-auto}
+      - SOMMELIER_CHAT_ENGINE=${SOMMELIER_CHAT_ENGINE:-}
       - NODE_ENV=production
     networks:
       - vinoflow-network

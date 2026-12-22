@@ -6,7 +6,8 @@ export interface Wine {
   cuvee?: string;
   parcel?: string;
   producer: string;
-  vintage: number;
+  /** null : vin sans millésime. */
+  vintage: number | null;
   region: string;
   appellation?: string;
   country: string;
