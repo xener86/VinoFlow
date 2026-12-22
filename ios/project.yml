@@ -1,0 +1,65 @@
+name: VinoFlow
+options:
+  bundleIdPrefix: com.xavier
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    DEVELOPMENT_TEAM: 72LK63TB7K
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: 1
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: true
+
+targets:
+  VinoFlow:
+    type: application
+    platform: iOS
+    sources:
+      - path: VinoFlow
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.xavier.vinoflow
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: VinoFlow/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: VinoFlow
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: fr
+        CFBundleLocalizations: [fr]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UILaunchScreen: {}
+        # Un seul thème, comme sur le web.
+        UIUserInterfaceStyle: Light
+        ITSAppUsesNonExemptEncryption: false
+        # HTTP toléré seulement en local (.local, adresses privées) ; HTTPS ailleurs.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+
+  VinoFlowTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: VinoFlowTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.xavier.vinoflow.tests
+        GENERATE_INFOPLIST_FILE: true
+    dependencies:
+      - target: VinoFlow
+
+schemes:
+  VinoFlow:
+    build:
+      targets:
+        VinoFlow: all
+        VinoFlowTests: [test]
+    test:
+      targets: [VinoFlowTests]
