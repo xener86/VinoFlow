@@ -1,4 +1,4 @@
-import { Wine, Bottle, CellarWine, Rack, Spirit, CocktailRecipe, AIConfig, JournalEntry, BottleLocation, WishlistItem, TastingNote, NewTastingNote, WineEnrichment, CsvImportPlan, CsvImportApplied, NotificationSettingsResponse, NotificationSettingsPatch, NotificationChannel, NewsletterPreview, MenuflowStatus, QuickPicksResponse, TonightResponse, CellarValue, WineValuation, WineValuations, MissingPriceRow, PublicShare, ShareLink, ShareSummary, DinnerShareDetail, DinnerShareInput, GlassId, GlassSettings } from '../types';
+import { Wine, Bottle, CellarWine, Rack, Spirit, CocktailRecipe, AIConfig, JournalEntry, BottleLocation, WishlistItem, TastingNote, NewTastingNote, WineEnrichment, CsvImportPlan, CsvImportApplied, NotificationSettingsResponse, NotificationSettingsPatch, NotificationChannel, NewsletterPreview, MenuflowStatus, QuickPicksResponse, TonightResponse, CellarValue, WineValuation, WineValuations, MissingPriceRow, PublicShare, ShareLink, ShareSummary, DinnerShareDetail, DinnerShareInput, GlassId, GlassSettings, TidyState, TidySearchStatus } from '../types';
 import type { ReadOutcome } from '../utils/quickAddQueue';
 import { withTimeout } from '../utils/labelImage';
 import { customAuth, clearSession } from './customAuth';
@@ -575,6 +575,20 @@ export const getMissingPrices = async (): Promise<MissingPriceRow[]> => {
   const response = await apiFetch(`${API_URL}/cellar/missing-prices`, { headers: getHeaders() });
   return handleResponse(response);
 };
+
+// « Mettre au propre » : appellations manquantes, producteurs à regrouper.
+export const getTidy = async (): Promise<TidyState> =>
+  handleResponse(await apiFetch(`${API_URL}/tidy`, { headers: getHeaders() }));
+
+const tidyPost = async (path: string, body: unknown = {}) =>
+  handleResponse(await apiFetch(`${API_URL}/tidy/${path}`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body) }));
+
+export const applyCorrections = (field: 'appellation' | 'producer', changes: { id: string; from: string | null; to: string }[]): Promise<{ applied: number; skipped: number; logId: number | null }> =>
+  tidyPost('corrections', { field, changes });
+export const undoCorrections = (logId: number): Promise<{ restored: number; skipped: number }> => tidyPost(`corrections/${logId}/undo`);
+export const dismissProducerGroup = (key: string): Promise<void> => tidyPost('producers/dismiss', { key });
+export const startAppellationSearch = (wineIds: string[]): Promise<TidySearchStatus> => tidyPost('appellations/search', { wineIds });
+export const stopAppellationSearch = (): Promise<TidySearchStatus> => tidyPost('appellations/stop');
 
 export const saveMissingPrices = async (items: { wineId: string; priceEur: number }[]): Promise<{ updated: number }> => {
   const response = await apiFetch(`${API_URL}/cellar/missing-prices`, { method: 'PUT', headers: getHeaders(), body: JSON.stringify(items) });

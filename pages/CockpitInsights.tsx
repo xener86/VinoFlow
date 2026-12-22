@@ -273,7 +273,7 @@ const GanttRow: React.FC<{
         </div>
         <div className="mono text-[10px] text-stone-500 mt-0.5 flex items-center gap-1.5">
           <span className={`w-1.5 h-1.5 rounded-full ${colorBg}`} />
-          {wine.vintage} · {wine.region} · ×{wine.inventoryCount}
+          {wine.vintage ? `${wine.vintage} · ` : ''}{wine.region} · ×{wine.inventoryCount}
           {inPeak && <Badge tone="urgent" className="ml-1">PIC</Badge>}
           {isYoung && <Badge tone="neutral" className="ml-1">JEUNE</Badge>}
           {isOld && <Badge tone="warning" className="ml-1">DÉCLIN</Badge>}

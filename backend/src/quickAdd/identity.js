@@ -4,4 +4,4 @@ const clean = (value) => String(value ?? '')
   .normalize('NFD').replace(/[̀-ͯ]/g, '')
   .toLowerCase().replace(/\s+/g, ' ').trim();
 
-export const identityKey = ({ name, producer, vintage }) => [clean(name), clean(producer), vintage ?? ''].join('|');
+export const identityKey = ({ name, producer, vintage }) => [clean(name), clean(producer), vintage || ''].join('|');

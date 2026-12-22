@@ -4,7 +4,7 @@ import { notifyTz } from './schedule.js';
 const present = (v) => v !== null && v !== undefined && v !== '';
 
 export const wineName = (wine) => [wine.name, wine.cuvee].filter(present).join(' ');
-export const wineLabel = (wine) => [wine.name, wine.cuvee, wine.vintage].filter(present).join(' ');
+export const wineLabel = (wine) => [wine.name, wine.cuvee, wine.vintage || null].filter(present).join(' ');
 
 export const stateLabel = ({ state, peakStart, peakEnd, estimated }) => {
   const base = {

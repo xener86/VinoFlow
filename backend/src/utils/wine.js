@@ -23,6 +23,8 @@ const normalizeBottle = (bottle) => {
 export const serializeWine = (row) => {
   const { embedding: _embedding, ...wine } = convertKeysToCamelCase(row);
   if (Array.isArray(wine.bottles)) wine.bottles = wine.bottles.map(normalizeBottle);
+  // Anciennes fiches sans millésime : 0 en base.
+  if (wine.vintage === 0) wine.vintage = null;
   if (wine.sensoryProfile) wine.sensoryProfile = sensoryOn100(wine.sensoryProfile);
   return wine;
 };

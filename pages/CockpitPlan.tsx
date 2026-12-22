@@ -700,7 +700,7 @@ export const CockpitPlan: React.FC<CockpitPlanProps> = ({ embedded = false }) =>
               >
                 <span className={`w-2.5 h-2.5 rounded-sm border shrink-0 ${typeToCellClass[w.type] || 'bg-stone-300 border-stone-400'}`} />
                 <span className="serif-it text-stone-900 truncate flex-1">{w.name}</span>
-                <span className="mono text-[10px] text-stone-500">{w.vintage} · ×{w.inventoryCount}</span>
+                <span className="mono text-[10px] text-stone-500">{w.vintage ? `${w.vintage} · ` : ''}×{w.inventoryCount}</span>
               </button>
             </li>
           ))}

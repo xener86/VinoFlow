@@ -28,7 +28,7 @@ const findWine = async (db, line, createdByKey) => {
   }
   const key = identityKey(line.wine);
   if (!line.forceNew) {
-    const { rows } = await db.query('SELECT id, name, producer, vintage FROM wines WHERE vintage IS NOT DISTINCT FROM $1::int', [line.wine.vintage]);
+    const { rows } = await db.query('SELECT id, name, producer, vintage FROM wines WHERE NULLIF(vintage, 0) IS NOT DISTINCT FROM $1::int', [line.wine.vintage]);
     const hit = rows.find((r) => identityKey(r) === key);
     if (hit) return { wineId: hit.id, created: false };
   }

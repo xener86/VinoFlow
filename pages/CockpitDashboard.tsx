@@ -303,7 +303,7 @@ export const CockpitDashboard: React.FC = () => {
                     </Link>
                   </td>
                   <td className="py-2.5 text-stone-600 text-xs">{a.wine.region}</td>
-                  <td className="py-2.5 text-stone-600 text-xs mono">{a.wine.vintage}</td>
+                  <td className="py-2.5 text-stone-600 text-xs mono">{a.wine.vintage || '—'}</td>
                   <td className="py-2.5">
                     <span className={`mono text-[10px] px-1.5 py-0.5 rounded ${a.monthsLeft <= 0 ? 'bg-wine-700 text-white' : a.monthsLeft <= 6 ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-600'}`}>
                       {a.monthsLeft <= 0 ? 'PASSÉ' : `${a.monthsLeft} MOIS`}

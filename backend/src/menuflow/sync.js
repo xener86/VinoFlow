@@ -46,7 +46,7 @@ export const needsSuggestion = (row, inventoryById, today, { opened = [], now = 
 const cut = (value, max) => (value == null ? value : String(value).slice(0, max));
 
 const ref = (wine, extra = {}) => {
-  const r = { wine: wine.wine, vintage: wine.vintage ?? null, reason: null, location: null, url: null, ...extra };
+  const r = { wine: wine.wine, vintage: wine.vintage || null, reason: null, location: null, url: null, ...extra };
   return { ...r, wine: cut(r.wine, 200), reason: cut(r.reason, 1000), location: cut(r.location, 200), url: cut(r.url, 500) };
 };
 

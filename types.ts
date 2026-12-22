@@ -446,3 +446,25 @@ export interface DinnerShareDetail {
   items: { wineId: string; dish: string | null; name: string; producer: string | null; vintage: number | null }[];
 }
 export interface DinnerShareInput { title: string; date?: string | null; items: { wineId: string; dish?: string | null }[] }
+
+// « Mettre au propre » (GET /api/tidy)
+export interface AppellationSuggestion {
+  wineId: string;
+  status: 'FOUND' | 'NONE' | 'ERROR';
+  appellation: string | null;
+  /** La phrase citée a été retrouvée dans la page et nomme l'appellation. */
+  verified: boolean;
+  url: string | null;
+  quote: string | null;
+  note: string | null;
+}
+export interface TidySearchStatus {
+  engine: string | null;
+  running: boolean;
+  done: number;
+  total: number;
+  /** Raison d'un arrêt anticipé (abonnement épuisé, réseau…). */
+  stopped: string | null;
+  batchSize: number;
+}
+export interface TidyState { suggestions: AppellationSuggestion[]; dismissed: string[]; search: TidySearchStatus }

@@ -120,8 +120,8 @@ export const CockpitSommelier: React.FC = () => {
     const hour = d.getHours();
     const all: ProactivePrompt[] = [
       {
-        ctx: `${['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'][day]} soir · ${hour}h`,
-        q: hour < 18
+        ctx: `${['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'][day]} ${hour < 14 ? 'midi' : 'soir'} · ${hour}h`,
+        q: hour < 14
           ? "Que boire au déjeuner aujourd'hui, sans faire trop honneur ?"
           : "Quelque chose de simple ce soir, sans grand cérémonial.",
         show: () => true,

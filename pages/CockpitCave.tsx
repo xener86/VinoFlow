@@ -3,12 +3,14 @@
 // (CockpitPlan content). Insights tab links to the dedicated /insights
 // page (which has the Gantt + composition + budget).
 
-import React, { useMemo, useState, lazy, Suspense } from 'react';
+import React, { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Plus, MoreHorizontal, List, Map, TrendingUp, Columns3 } from 'lucide-react';
+import { Plus, MoreHorizontal, List, Map, TrendingUp, Columns3, Sparkles } from 'lucide-react';
 import { useWines } from '../hooks/useWines';
 import { useTastingNotes } from '../hooks/useTastingNotes';
 import { getPeakWindow } from '../utils/peakWindow';
+import { groupProducers } from '../utils/producers';
+import { getTidy } from '../services/storageService';
 import { Card, Badge, MonoLabel, Button, Tabs, EmptyState, Modal } from '../components/cockpit/primitives';
 import { WineComparison } from '../components/cockpit/WineComparison';
 import { CellarWine } from '../types';
@@ -343,6 +345,24 @@ const CaveList: React.FC = () => {
   );
 };
 
+// Ce qui reste à mettre au propre : disparaît quand tout est en ordre.
+const TidyNotice: React.FC<{ wines: CellarWine[] }> = ({ wines }) => {
+  const [dismissed, setDismissed] = useState<string[] | null>(null);
+  useEffect(() => { getTidy().then(t => setDismissed(t.dismissed)).catch(() => {}); }, []);
+  const missing = wines.filter(w => w.inventoryCount > 0 && !w.appellation?.trim()).length;
+  const groups = useMemo(() => (dismissed ? groupProducers(wines, dismissed).length : 0), [wines, dismissed]);
+  if (!dismissed || (!missing && !groups)) return null;
+  return (
+    <Link to="/cave/au-propre" className="mb-4 flex items-center gap-3 rounded-md border border-amber-200 bg-amber-50/60 px-4 py-3 text-sm text-stone-700 hover:bg-amber-50">
+      <Sparkles className="w-4 h-4 text-amber-700 flex-shrink-0" />
+      <span className="flex-1">
+        {[missing > 0 && `${missing} vin${missing > 1 ? 's' : ''} sans appellation`, groups > 0 && `${groups} producteur${groups > 1 ? 's' : ''} à regrouper`].filter(Boolean).join(' · ')}
+      </span>
+      <span className="underline">Mettre au propre</span>
+    </Link>
+  );
+};
+
 // ────────────────────────────────────────────
 // Page
 // ────────────────────────────────────────────
@@ -391,7 +411,7 @@ export const CockpitCave: React.FC = () => {
         />
       </div>
 
-      {tab === 'liste' && <CaveList />}
+      {tab === 'liste' && <><TidyNotice wines={wines} /><CaveList /></>}
       {tab === 'plan' && (
         <Suspense fallback={<div className="text-stone-500 italic py-8 text-center">Chargement du plan…</div>}>
           <CockpitPlan embedded />

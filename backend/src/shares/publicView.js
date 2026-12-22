@@ -28,7 +28,7 @@ export const toPublicShare = (share, items) => ({
       name: text(w.name),
       cuvee: text(w.cuvee),
       producer: text(w.producer),
-      vintage: w.vintage ?? null,
+      vintage: w.vintage || null,
       type: w.type ?? null,
       appellation: text(w.appellation),
       region: text(w.region),
