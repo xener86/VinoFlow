@@ -53,6 +53,15 @@ describe('scoreWine', () => {
     expect(scoreWine({ ...perfect, vintage: null }, criteria).breakdown.maturity).toBe(0.5);
   });
 
+  it('maturité selon la fenêtre d’apogée enregistrée, prioritaire sur la règle générique', () => {
+    const at = (peakStart, peakEnd, extra = {}) => scoreWine({ ...perfect, peakStart, peakEnd, ...extra }, criteria).breakdown.maturity;
+    expect(at(2030, 2045)).toBe(0.55); // grand vin de garde, « à boire » selon la règle générique
+    expect(at(2024, 2030, { vintage: 2005 })).toBe(1); // vieux millésime encore à point
+    expect(at(2020, 2025)).toBe(0.8);
+    expect(at(2010, 2020)).toBe(0.5);
+    expect(at(2024, 2030, { vintage: null })).toBe(1); // non millésimé avec apogée connue
+  });
+
   it('accepte les clés snake_case de la base', () => {
     const snake = {
       type: 'RED', vintage: 2018, region: 'Bordeaux', grape_varieties: ['Merlot'],

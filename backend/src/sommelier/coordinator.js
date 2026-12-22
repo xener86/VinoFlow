@@ -43,8 +43,10 @@ export const runPairing = async ({
 }) => {
   const caveHash = computeCaveHash(inventory.filter(w => (w.inventoryCount ?? 0) > 0));
 
-  // Level 2 cache: full result for this user
-  if (!skipCache && userId) {
+  // Level 2 cache: full result for this user. A result computed under
+  // constraints must neither be served for the bare dish nor the reverse.
+  const cacheable = Boolean(userId) && Object.keys(context).length === 0;
+  if (!skipCache && cacheable) {
     const cached = await getResultCache(pool, dish, caveHash, userId);
     if (cached) {
       return { ...cached, fromCache: 'level2' };
@@ -124,7 +126,7 @@ export const runPairing = async ({
   };
 
   // Cache the full result for 24h
-  if (userId) {
+  if (cacheable) {
     await setResultCache(pool, dish, caveHash, userId, result).catch(e => console.warn('Cache write failed:', e));
   }
 
