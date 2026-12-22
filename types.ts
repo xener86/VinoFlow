@@ -398,6 +398,17 @@ export type TonightResponse =
       opened: TonightWine[];
     };
 
+// ─── Accords préparés la nuit ───
+export interface QuickPick {
+  slot: 'sure' | 'now' | 'other'; wineId: string; wine: string; producer: string | null; vintage: number | null; type: WineType | null;
+  score: number; reason: string; dish: string; tasteFirst: boolean; location: string | null;
+}
+/** `ready: false` : plat non reconnu ou aucun bon accord préparé → accord IA. */
+export interface QuickPicksResponse {
+  ready: boolean; surprise: boolean; family: { key: string; label: string } | null;
+  coverage?: { prepared: number; inStock: number }; picks: QuickPick[];
+}
+
 // ─── Valeur de la cave ───
 /** `value` est null tant qu'aucune bouteille en cave n'a de cote à cette date. */
 export interface CellarValuePoint { month: string; invested: number; value: number | null; estimatedPurchase: number; }

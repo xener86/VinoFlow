@@ -52,10 +52,11 @@ export class EnrichmentEngineError extends Error {}
 /**
  * Exécute `claude -p` et renvoie { data, searches, usage }.
  * @param {(args: string[], input: string, cwd: string, opts: {timeoutMs: number}) => Promise<{stdout, code}>} [runner] - injectable pour les tests
+ * @param {boolean} [webTools] - false : aucun outil (tâche sans recherche, ex. accords de nuit)
  * @param {number} [timeoutMs] - délai maximal (défaut : ENRICH_TIMEOUT_MS ; la discussion passe un budget court)
  */
 export const runClaudeCode = async (userPrompt, {
-  runner = defaultRunner, schema = ENRICHMENT_SCHEMA, systemPrompt = SYSTEM_PROMPT, task = 'enrich-wine', timeoutMs = CLAUDE_CODE_TIMEOUT_MS,
+  runner = defaultRunner, schema = ENRICHMENT_SCHEMA, systemPrompt = SYSTEM_PROMPT, task = 'enrich-wine', timeoutMs = CLAUDE_CODE_TIMEOUT_MS, webTools = true,
 } = {}) => {
   const model = enrichModel();
   const args = [
@@ -64,8 +65,7 @@ export const runClaudeCode = async (userPrompt, {
     '--output-format', 'json',
     '--json-schema', JSON.stringify(schema),
     '--append-system-prompt', systemPrompt,
-    '--tools', 'WebSearch,WebFetch',
-    '--allowedTools', 'WebSearch WebFetch',
+    ...(webTools ? ['--tools', 'WebSearch,WebFetch', '--allowedTools', 'WebSearch WebFetch'] : ['--tools', '']),
     '--no-session-persistence',
     '--strict-mcp-config',
   ];
@@ -122,12 +122,12 @@ const defaultRunner = (args, input, cwd, { timeoutMs = CLAUDE_CODE_TIMEOUT_MS } 
 });
 
 /** Repli : Messages API avec l'outil serveur de recherche web. */
-export const runApi = async (userPrompt, { schema = ENRICHMENT_SCHEMA, systemPrompt = SYSTEM_PROMPT, task = 'enrich-wine' } = {}) => {
+export const runApi = async (userPrompt, { schema = ENRICHMENT_SCHEMA, systemPrompt = SYSTEM_PROMPT, task = 'enrich-wine', webTools = true } = {}) => {
   const result = await generateStructured(task, {
     system: systemPrompt,
     user: userPrompt,
     schema,
-    tools: [
+    tools: !webTools ? undefined : [
       { type: 'web_search_20260209', name: 'web_search', max_uses: 8, blocked_domains: BLOCKED_DOMAINS },
       { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 6, blocked_domains: BLOCKED_DOMAINS },
     ],

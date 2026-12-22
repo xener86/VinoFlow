@@ -121,6 +121,7 @@ export const CockpitSommelier: React.FC = () => {
   }, [drinkBefore]);
 
   const initialDish = searchParams.get('q') || '';
+  const forceAi = searchParams.get('ia') === '1';
 
   const activeTool = SOMMELIER_TOOLS.find(t => t.key === tab);
 
@@ -151,9 +152,10 @@ export const CockpitSommelier: React.FC = () => {
               <SommelierV2
                 inventory={wines}
                 initialDish={initialDish}
+                forceAi={forceAi}
                 initialConversationId={discussionId}
                 onConversationCreated={refreshConversations}
-                key={`${initialDish}|${discussionId || ''}`}
+                key={`${initialDish}|${forceAi}|${discussionId || ''}`}
               />
             </Card>
           </main>

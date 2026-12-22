@@ -1,4 +1,4 @@
-import { Wine, Bottle, CellarWine, Rack, Spirit, CocktailRecipe, AIConfig, JournalEntry, BottleLocation, WishlistItem, TastingNote, NewTastingNote, WineEnrichment, CsvImportPlan, CsvImportApplied, NotificationSettingsResponse, NotificationSettingsPatch, NotificationChannel, NewsletterPreview, MenuflowStatus, TonightResponse, CellarValue, WineValuation, WineValuations, MissingPriceRow, PublicShare, ShareLink, ShareSummary, DinnerShareDetail, DinnerShareInput, GlassId, GlassSettings } from '../types';
+import { Wine, Bottle, CellarWine, Rack, Spirit, CocktailRecipe, AIConfig, JournalEntry, BottleLocation, WishlistItem, TastingNote, NewTastingNote, WineEnrichment, CsvImportPlan, CsvImportApplied, NotificationSettingsResponse, NotificationSettingsPatch, NotificationChannel, NewsletterPreview, MenuflowStatus, QuickPicksResponse, TonightResponse, CellarValue, WineValuation, WineValuations, MissingPriceRow, PublicShare, ShareLink, ShareSummary, DinnerShareDetail, DinnerShareInput, GlassId, GlassSettings } from '../types';
 import type { ReadOutcome } from '../utils/quickAddQueue';
 import { withTimeout } from '../utils/labelImage';
 import { customAuth, clearSession } from './customAuth';
@@ -167,6 +167,17 @@ export const sommelierPair = async (dish: string, context?: any, skipCache = fal
     body: JSON.stringify({ dish, context, skipCache }),
   });
   return handleResponse(response);
+};
+
+/** Bouteilles proposées sans IA ; null si le serveur ne peut pas répondre (l'accord IA prend le relais). */
+export const sommelierQuick = async (dish: string): Promise<QuickPicksResponse | null> => {
+  try {
+    const response = await apiFetch(`${API_URL}/sommelier/quick?dish=${encodeURIComponent(dish)}`, { headers: getHeaders() });
+    const result: QuickPicksResponse = await handleResponse(response);
+    return result?.ready ? result : null;
+  } catch {
+    return null;
+  }
 };
 
 export const sommelierFeedback = async (params: {

@@ -3,15 +3,16 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Sparkles, ArrowRight, Music, ChevronRight } from 'lucide-react';
+import { Sparkles, ArrowRight, Loader2, Music, ChevronRight } from 'lucide-react';
 import { useWines } from '../hooks/useWines';
 import { useTastingNotes } from '../hooks/useTastingNotes';
 import { useJournal } from '../hooks/useJournal';
+import { QuickPicks } from '../components/cockpit/QuickPicks';
 import { TonightCard } from '../components/cockpit/TonightCard';
 import { useWishlist } from '../hooks/useWishlist';
 import { useAuth } from '../contexts/AuthContext';
-import { getDrinkBeforeAlerts, getCellarBudget, getCellarValue } from '../services/storageService';
-import { CellarValue } from '../types';
+import { getDrinkBeforeAlerts, getCellarBudget, getCellarValue, sommelierQuick } from '../services/storageService';
+import { CellarValue, QuickPicksResponse } from '../types';
 import { getPeakWindow } from '../utils/peakWindow';
 import { MonoLabel } from '../components/cockpit/primitives';
 
@@ -76,6 +77,9 @@ export const CockpitDashboard: React.FC = () => {
   const [budget, setBudget] = useState<any>(null);
   const [value, setValue] = useState<CellarValue | null>(null);
   const [dish, setDish] = useState('');
+  // Bouteilles proposées sur place (accords préparés la nuit, sans IA)
+  const [quick, setQuick] = useState<{ query: string; result: QuickPicksResponse } | null>(null);
+  const [asking, setAsking] = useState(false);
 
   useEffect(() => {
     getDrinkBeforeAlerts(12).then(r => setDrinkBefore(r?.alerts || [])).catch(() => {});
@@ -102,10 +106,21 @@ export const CockpitDashboard: React.FC = () => {
   const userName = user?.email?.split('@')[0]?.split('.')[0] || '';
   const friendlyName = userName ? userName.charAt(0).toUpperCase() + userName.slice(1) : '';
 
+  const askSommelier = (query: string) => navigate(`/sommelier?q=${encodeURIComponent(query)}&ia=1`);
+
+  // Réponse immédiate si le plat est reconnu, sinon accord IA sur la page Sommelier.
+  const ask = async (query: string) => {
+    if (!query.trim() || asking) return;
+    setAsking(true);
+    const result = await sommelierQuick(query.trim());
+    setAsking(false);
+    if (result) setQuick({ query: query.trim(), result });
+    else askSommelier(query.trim());
+  };
+
   const handleSommelierSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!dish.trim()) return;
-    navigate(`/sommelier?mode=PAIRING&q=${encodeURIComponent(dish)}`);
+    ask(dish);
   };
 
   // Hall of Fame: top 5 wines with rating >= 8
@@ -168,21 +183,25 @@ export const CockpitDashboard: React.FC = () => {
             className="bg-transparent flex-1 min-w-0 text-sm outline-none placeholder:text-stone-500 text-stone-900"
             placeholder="ex. dîner à deux, agneau aux herbes, on est mardi"
           />
-          <button type="submit" className="h-9 md:h-7 px-3 rounded bg-wine-700 hover:bg-wine-800 text-white text-xs font-medium flex items-center gap-1 shrink-0">
-            Demander <ArrowRight className="w-3 h-3" />
+          <button type="submit" disabled={asking} className="h-9 md:h-7 px-3 rounded bg-wine-700 hover:bg-wine-800 text-white text-xs font-medium flex items-center gap-1 shrink-0">
+            Demander {asking ? <Loader2 className="w-3 h-3 animate-spin" /> : <ArrowRight className="w-3 h-3" />}
           </button>
         </form>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {['À DEUX', 'FESTIF', 'SOLO', 'APÉRO', 'SURPRISE-MOI'].map(chip => (
             <button
               key={chip}
-              onClick={() => navigate(`/sommelier?mode=PAIRING&q=${encodeURIComponent(chip.toLowerCase())}`)}
+              disabled={asking}
+              onClick={() => ask(chip.toLowerCase())}
               className="mono text-[10px] px-2.5 py-2 md:px-2 md:py-1 rounded border border-stone-300 bg-white/60 text-stone-700 hover:bg-white cursor-pointer"
             >
               {chip}
             </button>
           ))}
         </div>
+        {quick && (
+          <QuickPicks key={quick.query} className="mt-5" result={quick.result} onAskSommelier={() => askSommelier(quick.query)} />
+        )}
       </section>
 
       {/* ───── Ce soir (MenuFlow) ───── */}

@@ -103,6 +103,9 @@ const TASK_DEFAULTS = {
   // Notes des guides, médailles, critiques (repli API de la passe « notes », avec
   // recherche web) ; moteur principal : Claude Code (ratings/service.js).
   ratings: { provider: 'claude', model: MODELS.CLAUDE_SONNET, maxTokens: 6000, effort: 'low' },
+  // Accords préparés la nuit, un appel par vin (repli API ; moteur principal :
+  // Claude Code, pairings/service.js). Pas de recherche web.
+  pairings: { provider: 'claude', model: MODELS.CLAUDE_SONNET, maxTokens: 4000, effort: 'low' },
   embedding: { provider: 'gemini', model: MODELS.GEMINI_EMBEDDING },
 };
 

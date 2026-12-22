@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Sparkles, Loader2, ThumbsUp, ThumbsDown, Shield, Heart, Flame, RefreshCw, Wine, Thermometer, Clock, Mic, MicOff, Check, Circle, GlassWater, MapPin } from 'lucide-react';
-import { sommelierPair, sommelierFeedback, consumeSpecificBottle, getSommelierConversation, SommelierChatMessage } from '../services/storageService';
+import { sommelierPair, sommelierQuick, sommelierFeedback, consumeSpecificBottle, getSommelierConversation, SommelierChatMessage } from '../services/storageService';
 import { SommelierChat } from './SommelierChat';
 import { useToast, useConfirm } from './cockpit/feedback';
 import { MonoLabel, WineLink } from './cockpit/primitives';
-import { CellarWine } from '../types';
+import { QuickPicks } from './cockpit/QuickPicks';
+import { CellarWine, QuickPicksResponse } from '../types';
 
 interface Pick {
   wine_id: string;
@@ -38,6 +39,7 @@ interface PairingResult {
 interface Props {
   inventory: CellarWine[];
   initialDish?: string;     // Pre-fill the prompt and auto-run on mount (used by /?q=…)
+  forceAi?: boolean;        // Accord IA direct, sans les propositions préparées (/sommelier?q=…&ia=1)
   initialConversationId?: string; // Reprise d'une discussion enregistrée (/sommelier?discussion=…)
   onConversationCreated?: () => void; // Une discussion vient d'être enregistrée (liste latérale à rafraîchir)
 }
@@ -47,12 +49,15 @@ interface ChatState {
   messages: SommelierChatMessage[];
 }
 
-export const SommelierV2: React.FC<Props> = ({ inventory, initialDish = '', initialConversationId, onConversationCreated }) => {
+export const SommelierV2: React.FC<Props> = ({ inventory, initialDish = '', forceAi = false, initialConversationId, onConversationCreated }) => {
   const [dish, setDish] = useState(initialDish);
   // Plat pour lequel `result` a été calculé (le champ peut être modifié sans relancer l'accord).
   const [pairedDish, setPairedDish] = useState(initialDish);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<PairingResult | null>(null);
+  // Accords préparés la nuit : affichés aussitôt, l'IA seulement sur demande.
+  const [quick, setQuick] = useState<{ dish: string; result: QuickPicksResponse } | null>(null);
+  const askRef = useRef(0);
   // Discussion sous les résultats : remontée (clé) à chaque nouvel accord.
   const [chat, setChat] = useState<ChatState | null>(null);
   const [chatKey, setChatKey] = useState(0);
@@ -127,7 +132,7 @@ export const SommelierV2: React.FC<Props> = ({ inventory, initialDish = '', init
     if (!initialDish || !initialDish.trim()) return;
     autoRanRef.current = true;
     // Defer one tick so state from `useState(initialDish)` is committed.
-    setTimeout(() => handlePair(false), 0);
+    setTimeout(() => (forceAi ? handlePair(false) : handleAsk()), 0);
   }, [initialDish]);
 
   // Reprise d'une discussion : plat, accord d'origine et fil restitués.
@@ -156,6 +161,26 @@ export const SommelierV2: React.FC<Props> = ({ inventory, initialDish = '', init
     return () => { cancelled = true; };
   }, [initialConversationId]);
 
+  // Propositions préparées si le plat est reconnu, sinon accord IA.
+  const handleAsk = async () => {
+    const query = dish.trim();
+    if (!query) return;
+    const ask = ++askRef.current;
+    setLoading(true);
+    setError(null);
+    setProgressStep(0);
+    const prepared = await sommelierQuick(query);
+    if (ask !== askRef.current) return;
+    if (!prepared) {
+      setQuick(null);
+      return handlePair(false, query);
+    }
+    setQuick({ dish: query, result: prepared });
+    setResult(null);
+    setChat(null);
+    setLoading(false);
+  };
+
   const handlePair = async (skipCache = false, dishOverride?: string) => {
     const query = (dishOverride ?? dish).trim();
     if (!query) return;
@@ -174,6 +199,7 @@ export const SommelierV2: React.FC<Props> = ({ inventory, initialDish = '', init
     try {
       const res = await sommelierPair(query, {}, skipCache);
       setProgressStep(3);
+      setQuick(null);
       setPairedDish(query);
       setResult(res);
       setChat(null);
@@ -214,7 +240,7 @@ export const SommelierV2: React.FC<Props> = ({ inventory, initialDish = '', init
       </div>
 
       <form
-        onSubmit={(e) => { e.preventDefault(); handlePair(false); }}
+        onSubmit={(e) => { e.preventDefault(); handleAsk(); }}
         className="flex gap-2"
       >
         <input
@@ -250,7 +276,11 @@ export const SommelierV2: React.FC<Props> = ({ inventory, initialDish = '', init
         </div>
       )}
 
-      {loading && !result && (
+      {quick && (
+        <QuickPicks key={quick.dish} result={quick.result} asking={loading} onAskSommelier={() => handlePair(false, quick.dish)} />
+      )}
+
+      {loading && !result && !quick && (
         <div className="bg-stone-50 border border-stone-200 rounded-xl p-5 space-y-3">
           <ProgressStep
             done={progressStep >= 1}
