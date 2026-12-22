@@ -8,6 +8,7 @@ import { startScheduler } from './enrichment/scheduler.js';
 import { startNotificationScheduler } from './notifications/scheduler.js';
 import { startValuationScheduler } from './valuation/scheduler.js';
 import { startRatingsScheduler } from './ratings/scheduler.js';
+import { startPairingsScheduler } from './pairings/scheduler.js';
 
 const port = process.env.PORT || 3100;
 
@@ -43,4 +44,6 @@ app.listen(port, () => {
   startValuationScheduler();
   // Notes des guides, médailles et critiques : recherche sourcée annuelle.
   startRatingsScheduler();
+  // Accords préparés la nuit : trois bouteilles immédiates le soir, sans IA.
+  startPairingsScheduler();
 });

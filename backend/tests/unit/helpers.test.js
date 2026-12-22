@@ -27,6 +27,7 @@ describe('computeCaveHash', () => {
     expect(a).toBe(computeCaveHash([{ id: '2' }, { id: '1' }]));
     expect(a).not.toBe(computeCaveHash([{ id: '1' }]));
     expect(a).toMatch(/^[0-9a-f]{16}$/);
+    expect(a).not.toBe(computeCaveHash([{ id: '1', peakStart: 2030, peakEnd: 2040 }, { id: '2' }]));
   });
 });
 

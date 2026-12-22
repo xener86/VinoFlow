@@ -3,6 +3,7 @@ import { pool } from '../db.js';
 import { convertKeysToCamelCase } from '../utils/case.js';
 import { loadInventory } from '../services/inventory.js';
 import { pairForDish } from '../sommelier/pairForDish.js';
+import { quickPicks } from '../pairings/service.js';
 import { suggestDishesForWine, pairMenu, explainPairing } from '../sommelier/coordinator.js';
 import { applyFeedback, getTasteProfile, upsertTasteProfile } from '../sommelier/tasteProfile.js';
 import { drinkBeforeAlerts, anticipationForEvent, purchaseSuggestions } from '../sommelier/proactive.js';
@@ -23,6 +24,18 @@ router.post('/sommelier/pair', async (req, res) => {
   } catch (error) {
     console.error('Sommelier pair error:', error);
     res.status(500).json({ error: 'Failed to compute pairing', details: error.message });
+  }
+});
+
+// Trois bouteilles immédiates (accords préparés la nuit, aucun appel IA).
+// Sans plat ou « surprise-moi » : toutes familles confondues.
+router.get('/sommelier/quick', async (req, res) => {
+  const dish = typeof req.query.dish === 'string' ? req.query.dish.slice(0, 500) : '';
+  try {
+    res.json(await quickPicks({ dish, userId: req.user?.userId }));
+  } catch (error) {
+    console.error('Sommelier quick error:', error);
+    res.status(500).json({ error: 'Accords rapides indisponibles' });
   }
 });
 

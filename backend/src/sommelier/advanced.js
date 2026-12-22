@@ -29,7 +29,7 @@ export const buildVerticalTasting = (inventory, producer) => {
       name: w.name,
       cuvee: w.cuvee,
       vintage: w.vintage,
-      peak: getPeakWindow(w.vintage, w.type),
+      peak: getPeakWindow(w),
     })),
     note: 'Ordre suggéré: du plus jeune au plus âgé (en finissant sur les évolutions tertiaires).',
   };

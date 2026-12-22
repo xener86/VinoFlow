@@ -87,10 +87,10 @@ const regionGrapeBonus = (wine, profile) => {
 
 /**
  * Maturity score: 1.0 if at peak, lower if too young or too old.
+ * Uses the stored window when known, else the naive vintage+type rule.
  */
 const maturityScore = (wine) => {
-  if (!wine.vintage || !wine.type) return 0.5;
-  const peak = getPeakWindow(wine.vintage, wine.type);
+  const peak = getPeakWindow(wine);
   if (!peak) return 0.5;
   const status = peak.status;
   if (status === 'À Boire') return 1.0;
