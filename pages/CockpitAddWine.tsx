@@ -13,6 +13,7 @@ import { useWines } from '../hooks/useWines';
 import { CellarWine, Wine, WineType, OcrResult } from '../types';
 import { Card, MonoLabel, Button, Skeleton, Badge, Input } from '../components/cockpit/primitives';
 import { useToast } from '../components/cockpit/feedback';
+import { KnownProducerHint } from '../components/cockpit/KnownProducerHint';
 import { parseFreeText, findExisting } from '../utils/findExisting';
 import { resolveWineFields, saveLabel } from '../utils/addWineFields';
 import { loadLabelImage, ocrToAddText, labelExtras } from '../utils/labelImage';
@@ -288,6 +289,7 @@ export const CockpitAddWine: React.FC = () => {
                 </div>
               </div>
               <Input label="Producteur" value={typedProducer ?? producer} onChange={e => setTypedProducer(e.target.value)} placeholder="facultatif" />
+              <KnownProducerHint typed={typedProducer ?? producer ?? ''} wines={wines} onUse={setTypedProducer} />
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <div className="mono text-[10px] tracking-widest uppercase text-stone-500 mb-1.5">Quantité</div>

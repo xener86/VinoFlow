@@ -11,6 +11,7 @@ import { CockpitDashboard } from './pages/CockpitDashboard';
 // Lazy: every other page is split into its own chunk so they're loaded
 // on-demand (huge improvement for first paint, esp. on mobile)
 const CockpitCave        = lazy(() => import('./pages/CockpitCave').then(m => ({ default: m.CockpitCave })));
+const CockpitTidy        = lazy(() => import('./pages/CockpitTidy').then(m => ({ default: m.CockpitTidy })));
 const CockpitAddWine     = lazy(() => import('./pages/CockpitAddWine').then(m => ({ default: m.CockpitAddWine })));
 const CockpitQuickAdd    = lazy(() => import('./pages/CockpitQuickAdd').then(m => ({ default: m.CockpitQuickAdd })));
 const CockpitWineDetails = lazy(() => import('./pages/CockpitWineDetails').then(m => ({ default: m.CockpitWineDetails })));
@@ -68,6 +69,7 @@ const AppRoutes: React.FC = () => {
       <Route element={<ProtectedRoute><CockpitLayout /></ProtectedRoute>}>
         <Route path="/" element={<CockpitDashboard />} />
         <Route path="/cave" element={<Suspense fallback={<PageLoader />}><CockpitCave /></Suspense>} />
+        <Route path="/cave/au-propre" element={<Suspense fallback={<PageLoader />}><CockpitTidy /></Suspense>} />
         <Route path="/add-wine" element={<Suspense fallback={<PageLoader />}><CockpitAddWine /></Suspense>} />
         <Route path="/add-wine/rafale" element={<Suspense fallback={<PageLoader />}><CockpitQuickAdd /></Suspense>} />
         <Route path="/wine/:id" element={<Suspense fallback={<PageLoader />}><CockpitWineDetails /></Suspense>} />

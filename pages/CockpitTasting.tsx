@@ -147,7 +147,7 @@ export const CockpitTasting: React.FC = () => {
       <div className="mb-5">
         <MonoLabel>VINOFLOW · DÉGUSTATION</MonoLabel>
         <h1 className="text-2xl text-stone-900 font-medium leading-tight mt-1">Tasting express</h1>
-        <div className="serif-it text-stone-700 text-lg mt-2">{wine.name} · {wine.vintage}</div>
+        <div className="serif-it text-stone-700 text-lg mt-2">{[wine.name, wine.vintage].filter(Boolean).join(' · ')}</div>
       </div>
 
       {/* ───── Bloc 1 : Verdict ───── */}

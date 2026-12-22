@@ -25,12 +25,12 @@ const tonightResponse = async (row, { inventory, tz }) => {
     suggested: w ? {
       wineId: w.id,
       wine: [w.name, w.cuvee].filter(Boolean).join(' '),
-      vintage: w.vintage ?? null,
+      vintage: w.vintage || null,
       reason: row.suggestionReason || null,
       location: locations.get(w.id) || null,
       glass: recommendGlass(w, owned),
     } : null,
-    opened: opened.map((o) => ({ wineId: o.wineId, wine: o.wineName, vintage: o.wineVintage ?? null })),
+    opened: opened.map((o) => ({ wineId: o.wineId, wine: o.wineName, vintage: o.wineVintage || null })),
   };
 };
 

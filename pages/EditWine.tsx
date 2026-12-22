@@ -111,7 +111,8 @@ export const EditWine: React.FC = () => {
       sensoryDescription: form.sensoryDescription,
       suggestedFoodPairings: splitList(form.pairings),
     };
-    if (form.vintage) updates.vintage = vintageNum;
+    // Champ vidé : le millésime est effacé.
+    updates.vintage = form.vintage ? vintageNum : null;
     try {
       await updateWine(id, updates);
       await refresh();

@@ -14,7 +14,7 @@ export const resetData = async () => {
   await pool.query(`TRUNCATE users, wines, bottles, racks, spirits,
   tasting_notes, journal, wishlist, pairing_feedback, pairing_cache, taste_profile,
   refresh_tokens, password_reset_tokens, cocktails, dinner_pairings,
-  sommelier_conversations, sommelier_messages, sommelier_searches, cellar_settings CASCADE`);
+  sommelier_conversations, sommelier_messages, sommelier_searches, cellar_settings, appellation_suggestions, tidy_log CASCADE`);
 };
 
 // Base vide → le premier signup est autorisé (bootstrap) et renvoie une session.

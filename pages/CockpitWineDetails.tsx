@@ -195,8 +195,8 @@ export const CockpitWineDetails: React.FC = () => {
         {wine.cuvee && <div className="serif-it text-xl text-wine-700 mt-1">{wine.cuvee}</div>}
         <div className="text-stone-600 mt-2 text-sm">
           {wine.producer && <span>{wine.producer} · </span>}
-          <span className="mono">{wine.vintage}</span>
-          {wine.region && <span> · {wine.region}</span>}
+          <span className="mono">{wine.vintage || 'Sans millésime'}</span>
+          {(wine.appellation || wine.region) && <span> · {wine.appellation || wine.region}</span>}
         </div>
         <GlassLine glass={wine.glass} detailed className="mt-2" />
         <WineRatings ratings={wine.ratings} className="mt-3" />

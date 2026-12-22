@@ -12,7 +12,7 @@ export const loadCellar = async (db) => {
       LEFT JOIN bottles b ON b.wine_id = w.id AND NOT COALESCE(b.is_consumed, false)
      GROUP BY w.id`);
   return rows.map((r) => ({
-    id: r.id, name: r.name, cuvee: r.cuvee, producer: r.producer, vintage: r.vintage, region: r.region,
+    id: r.id, name: r.name, cuvee: r.cuvee, producer: r.producer, vintage: r.vintage || null, region: r.region,
     appellation: r.appellation, country: r.country, type: r.type, grapeVarieties: r.grape_varieties,
     format: r.format, isFavorite: r.is_favorite, sensoryDescription: r.sensory_description,
     suggestedFoodPairings: r.suggested_food_pairings, peakStart: r.peak_start, peakEnd: r.peak_end,

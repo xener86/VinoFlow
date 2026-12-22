@@ -4,6 +4,7 @@ import type { CellarWine, WineType } from '../../types';
 import { confirmLine, lineProblem, toManual, wineOf, withNewPhoto, type Destination, type DraftLine, type WineDraft } from '../../utils/quickAddQueue';
 import { loadLabelImage } from '../../utils/labelImage';
 import { Badge, Button, Card, Input } from './primitives';
+import { KnownProducerHint } from './KnownProducerHint';
 
 const STATUS: Record<DraftLine['status'], { label: string; tone: 'urgent' | 'warning' | 'neutral' | 'success' }> = {
   PENDING: { label: 'En attente de réseau', tone: 'neutral' },
@@ -70,6 +71,7 @@ export const QuickAddCard: React.FC<Props> = ({ line, wines, onChange, onEdit, o
                 <Input aria-label="Producteur" placeholder="Producteur" value={wine.producer} onChange={e => edit({ producer: e.target.value })} />
                 <Input aria-label="Millésime" placeholder="Millésime" inputMode="numeric" value={wine.vintage ?? ''} onChange={e => edit({ vintage: toNumber(e.target.value) })} />
               </div>
+              <KnownProducerHint typed={wine.producer} wines={wines} onUse={producer => edit({ producer })} />
               <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Couleur">
                 {TYPES.map(t => (
                   <button key={t.k} role="radio" aria-checked={wine.type === t.k} onClick={() => edit({ type: t.k })}
@@ -86,7 +88,7 @@ export const QuickAddCard: React.FC<Props> = ({ line, wines, onChange, onEdit, o
 
               {match && !line.forceNew && line.destination !== 'WISHLIST' && (
                 <div className="text-xs text-stone-600 bg-stone-50 rounded px-2 py-1.5">
-                  Déjà en cave · {match.name} {match.vintage} ({match.inventoryCount} btl) ·{' '}
+                  Déjà en cave · {[match.name, match.vintage].filter(Boolean).join(' ')} ({match.inventoryCount} btl) ·{' '}
                   <button className="underline" onClick={() => onChange({ forceNew: true, matchWineId: null })}>Ce n’est pas lui</button>
                 </div>
               )}
