@@ -9,7 +9,7 @@
 
 import crypto from 'crypto';
 
-const normalizeDish = (dish) => String(dish || '').toLowerCase().trim().replace(/\s+/g, ' ');
+export const normalizeDish = (dish) => String(dish || '').toLowerCase().trim().replace(/\s+/g, ' ');
 
 export const computeCaveHash = (wines) => {
   const ids = wines.map(w => `${w.id}:${w.peakStart ?? ''}-${w.peakEnd ?? ''}`).sort().join('|');

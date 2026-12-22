@@ -251,6 +251,31 @@ export const deleteSommelierConversation = async (id: string): Promise<void> => 
   await handleResponse(response);
 };
 
+/** Une recherche d'accord passée : plat, vins proposés à ce moment-là (noms figés). */
+export interface SommelierSearchSummary {
+  id: string;
+  dish: string;
+  source: 'ia' | 'immediat';
+  wines: { slot: string; wineId: string; label: string }[];
+  hasPairing: boolean; // accord IA conservé : se rouvre sans nouvel appel
+  createdAt: string;
+}
+
+export const listSommelierSearches = async (limit = 6): Promise<{ searches: SommelierSearchSummary[] }> => {
+  const response = await apiFetch(`${API_URL}/sommelier/searches?limit=${limit}`, { headers: getHeaders() });
+  return handleResponse(response);
+};
+
+export const getSommelierSearch = async (id: string): Promise<SommelierSearchSummary & { pairing: any }> => {
+  const response = await apiFetch(`${API_URL}/sommelier/searches/${id}`, { headers: getHeaders() });
+  return handleResponse(response);
+};
+
+export const deleteSommelierSearch = async (id: string): Promise<void> => {
+  const response = await apiFetch(`${API_URL}/sommelier/searches/${id}`, { method: 'DELETE', headers: getHeaders() });
+  await handleResponse(response);
+};
+
 export const getAvailableAIProviders = async () => {
   const response = await apiFetch(`${API_URL}/ai/providers`, { headers: getHeaders() });
   return handleResponse(response);
