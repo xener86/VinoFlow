@@ -9,6 +9,7 @@ import { applyFeedback, getTasteProfile, upsertTasteProfile } from '../sommelier
 import { drinkBeforeAlerts, anticipationForEvent, purchaseSuggestions } from '../sommelier/proactive.js';
 import { buildVerticalTasting, compareForDish, blindTasting } from '../sommelier/advanced.js';
 import { answerQuestion, MAX_MESSAGE_CHARS } from '../sommelier/chat.js';
+import { recordPairing, recordQuick, listSearches, getSearch, deleteSearch } from '../sommelier/searches.js';
 import { runTurn, listConversations, getConversation, deleteConversation } from '../sommelier/conversations.js';
 
 const router = Router();
@@ -20,7 +21,10 @@ router.post('/sommelier/pair', async (req, res) => {
   try {
     const { dish, context, skipCache } = req.body;
     if (!dish) return res.status(400).json({ error: 'dish is required' });
-    res.json(await pairForDish({ dish, context, userId: req.user?.userId, skipCache }));
+    const userId = req.user?.userId;
+    const result = await pairForDish({ dish, context, userId, skipCache });
+    await recordPairing({ userId, dish, result });
+    res.json(result);
   } catch (error) {
     console.error('Sommelier pair error:', error);
     res.status(500).json({ error: 'Failed to compute pairing', details: error.message });
@@ -32,7 +36,10 @@ router.post('/sommelier/pair', async (req, res) => {
 router.get('/sommelier/quick', async (req, res) => {
   const dish = typeof req.query.dish === 'string' ? req.query.dish.slice(0, 500) : '';
   try {
-    res.json(await quickPicks({ dish, userId: req.user?.userId }));
+    const userId = req.user?.userId;
+    const result = await quickPicks({ dish, userId });
+    await recordQuick({ userId, dish, result });
+    res.json(result);
   } catch (error) {
     console.error('Sommelier quick error:', error);
     res.status(500).json({ error: 'Accords rapides indisponibles' });
@@ -239,6 +246,39 @@ router.post('/sommelier/chat', async (req, res) => {
   } catch (error) {
     console.error('Sommelier chat error:', error);
     res.status(502).json({ error: 'Le sommelier n’a pas pu répondre ; réessayez dans un instant.' });
+  }
+});
+
+// Historique des recherches d'accord (sommelier/searches.js), propre au compte.
+router.get('/sommelier/searches', async (req, res) => {
+  try {
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || 20, 1), 100);
+    res.json({ searches: await listSearches(req.user?.userId, limit) });
+  } catch (error) {
+    console.error('List searches error:', error);
+    res.status(500).json({ error: 'Historique des recherches indisponible' });
+  }
+});
+
+router.get('/sommelier/searches/:id', async (req, res) => {
+  try {
+    const search = isUuid(req.params.id) ? await getSearch(req.user?.userId, req.params.id) : null;
+    if (!search) return res.status(404).json({ error: 'Recherche introuvable' });
+    res.json(search);
+  } catch (error) {
+    console.error('Get search error:', error);
+    res.status(500).json({ error: 'Recherche indisponible' });
+  }
+});
+
+router.delete('/sommelier/searches/:id', async (req, res) => {
+  try {
+    const ok = isUuid(req.params.id) && await deleteSearch(req.user?.userId, req.params.id);
+    if (!ok) return res.status(404).json({ error: 'Recherche introuvable' });
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Delete search error:', error);
+    res.status(500).json({ error: 'Suppression impossible' });
   }
 });
 

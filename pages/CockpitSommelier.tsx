@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Sparkles, X } from 'lucide-react';
 import { useWines } from '../hooks/useWines';
-import { getDrinkBeforeAlerts, listSommelierConversations, deleteSommelierConversation, SommelierConversationSummary } from '../services/storageService';
+import { getDrinkBeforeAlerts, listSommelierConversations, deleteSommelierConversation, listSommelierSearches, deleteSommelierSearch, SommelierConversationSummary, SommelierSearchSummary } from '../services/storageService';
 import { SommelierV2 } from '../components/SommelierV2';
 import { MonoLabel, Card, Tabs } from '../components/cockpit/primitives';
 import { useConfirm, useToast } from '../components/cockpit/feedback';
@@ -36,6 +36,9 @@ const relativeDay = (iso: string) => {
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 };
 
+const SEARCHES_SHOWN = 6;
+const SEARCHES_MAX = 100;
+
 const formatNow = () => {
   const days = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
   const months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -52,16 +55,23 @@ export const CockpitSommelier: React.FC = () => {
   const [drinkBefore, setDrinkBefore] = useState<any[]>([]);
   const [now, setNow] = useState(formatNow());
   const [conversations, setConversations] = useState<SommelierConversationSummary[]>([]);
+  const [searches, setSearches] = useState<SommelierSearchSummary[]>([]);
+  const [allSearches, setAllSearches] = useState(false);
   const confirm = useConfirm();
   const toast = useToast();
   const discussionId = searchParams.get('discussion') || undefined;
 
+  const searchId = searchParams.get('recherche') || undefined;
+
+  const refreshSearches = () =>
+    listSommelierSearches(SEARCHES_MAX).then(r => setSearches(r?.searches || [])).catch(() => {});
   const refreshConversations = () =>
     listSommelierConversations(5).then(r => setConversations(r?.conversations || [])).catch(() => {});
 
   useEffect(() => {
     getDrinkBeforeAlerts(2).then(r => setDrinkBefore(r?.alerts || [])).catch(() => {});
     refreshConversations();
+    refreshSearches();
     const t = setInterval(() => setNow(formatNow()), 60000);
     return () => clearInterval(t);
   }, []);
@@ -78,6 +88,23 @@ export const CockpitSommelier: React.FC = () => {
       await deleteSommelierConversation(c.id);
       setConversations(list => list.filter(x => x.id !== c.id));
       if (discussionId === c.id) setSearchParams({});
+    } catch (e: any) {
+      toast.error(`Suppression impossible : ${e.message || 'erreur'}`);
+    }
+  };
+
+  const handleDeleteSearch = async (s: SommelierSearchSummary) => {
+    const ok = await confirm({
+      title: 'Supprimer cette recherche ?',
+      message: `« ${s.dish} » sera retiré de vos dernières recherches.`,
+      confirmLabel: 'Supprimer',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteSommelierSearch(s.id);
+      setSearches(list => list.filter(x => x.id !== s.id));
+      if (searchId === s.id) setSearchParams({});
     } catch (e: any) {
       toast.error(`Suppression impossible : ${e.message || 'erreur'}`);
     }
@@ -155,7 +182,9 @@ export const CockpitSommelier: React.FC = () => {
                 forceAi={forceAi}
                 initialConversationId={discussionId}
                 onConversationCreated={refreshConversations}
-                key={`${initialDish}|${forceAi}|${discussionId || ''}`}
+                initialSearchId={searchId}
+                onSearched={refreshSearches}
+                key={`${initialDish}|${forceAi}|${discussionId || ''}|${searchId || ''}`}
               />
             </Card>
           </main>
@@ -189,6 +218,48 @@ export const CockpitSommelier: React.FC = () => {
                 ))}
               </div>
             </Card>
+
+            {searches.length > 0 && (
+              <Card className="p-4">
+                <MonoLabel>◌ Dernières recherches</MonoLabel>
+                <ul className="mt-3 space-y-1">
+                  {(allSearches ? searches : searches.slice(0, SEARCHES_SHOWN)).map(s => (
+                    <li key={s.id} className="flex items-start gap-1 group">
+                      <Link
+                        to={s.hasPairing ? `/sommelier?recherche=${s.id}` : `/sommelier?q=${encodeURIComponent(s.dish)}`}
+                        title={[s.dish, ...s.wines.map(w => w.label)].join('\n')}
+                        className={`flex-1 min-w-0 text-left p-2 rounded hover:bg-stone-50 transition ${searchId === s.id ? 'bg-stone-50' : ''}`}
+                      >
+                        <div className="mono text-[9px] tracking-widest text-stone-500 group-hover:text-wine-700 uppercase mb-0.5">
+                          {relativeDay(s.createdAt)}
+                        </div>
+                        <div className="text-[12.5px] text-stone-800 leading-snug line-clamp-2">{s.dish}</div>
+                        {s.wines[0] && <div className="text-[11.5px] text-stone-500 leading-snug truncate mt-0.5">{s.wines[0].label}</div>}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSearch(s)}
+                        aria-label={`Supprimer la recherche ${s.dish}`}
+                        title="Supprimer"
+                        className="h-9 w-9 md:h-7 md:w-7 shrink-0 inline-flex items-center justify-center rounded text-stone-400 hover:text-wine-700 hover:bg-stone-100"
+                      >
+                        <X size={13} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {searches.length > SEARCHES_SHOWN && (
+                  <button
+                    type="button"
+                    onClick={() => setAllSearches(v => !v)}
+                    aria-expanded={allSearches}
+                    className="mt-2 h-9 md:h-7 px-2 text-xs text-stone-600 hover:text-wine-700"
+                  >
+                    {allSearches ? 'Réduire' : `Tout voir (${searches.length})`}
+                  </button>
+                )}
+              </Card>
+            )}
 
             {conversations.length > 0 && (
               <Card className="p-4">

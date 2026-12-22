@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Sparkles, Loader2, ThumbsUp, ThumbsDown, Shield, Heart, Flame, RefreshCw, Wine, Thermometer, Clock, Mic, MicOff, Check, Circle, GlassWater, MapPin } from 'lucide-react';
-import { sommelierPair, sommelierQuick, sommelierFeedback, consumeSpecificBottle, getSommelierConversation, SommelierChatMessage } from '../services/storageService';
+import { sommelierPair, sommelierQuick, sommelierFeedback, consumeSpecificBottle, getSommelierConversation, getSommelierSearch, SommelierChatMessage } from '../services/storageService';
 import { SommelierChat } from './SommelierChat';
 import { useToast, useConfirm } from './cockpit/feedback';
 import { MonoLabel, WineLink } from './cockpit/primitives';
@@ -41,6 +41,8 @@ interface Props {
   initialDish?: string;     // Pre-fill the prompt and auto-run on mount (used by /?q=…)
   forceAi?: boolean;        // Accord IA direct, sans les propositions préparées (/sommelier?q=…&ia=1)
   initialConversationId?: string; // Reprise d'une discussion enregistrée (/sommelier?discussion=…)
+  initialSearchId?: string; // Accord IA déjà obtenu, rouvert sans nouvel appel (/sommelier?recherche=…)
+  onSearched?: () => void; // Une recherche vient d'être faite (« Dernières recherches » à rafraîchir)
   onConversationCreated?: () => void; // Une discussion vient d'être enregistrée (liste latérale à rafraîchir)
 }
 
@@ -49,7 +51,7 @@ interface ChatState {
   messages: SommelierChatMessage[];
 }
 
-export const SommelierV2: React.FC<Props> = ({ inventory, initialDish = '', forceAi = false, initialConversationId, onConversationCreated }) => {
+export const SommelierV2: React.FC<Props> = ({ inventory, initialDish = '', forceAi = false, initialConversationId, initialSearchId, onSearched, onConversationCreated }) => {
   const [dish, setDish] = useState(initialDish);
   // Plat pour lequel `result` a été calculé (le champ peut être modifié sans relancer l'accord).
   const [pairedDish, setPairedDish] = useState(initialDish);
@@ -61,6 +63,8 @@ export const SommelierV2: React.FC<Props> = ({ inventory, initialDish = '', forc
   // Discussion sous les résultats : remontée (clé) à chaque nouvel accord.
   const [chat, setChat] = useState<ChatState | null>(null);
   const [chatKey, setChatKey] = useState(0);
+  // Accord relu depuis l'historique ou une discussion (et non calculé à l'instant).
+  const [savedLabel, setSavedLabel] = useState<string | null>(null);
   const [feedbackGiven, setFeedbackGiven] = useState<Record<string, 'UP' | 'DOWN'>>({});
   const [error, setError] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
@@ -135,6 +139,37 @@ export const SommelierV2: React.FC<Props> = ({ inventory, initialDish = '', forc
     setTimeout(() => (forceAi ? handlePair(false) : handleAsk()), 0);
   }, [initialDish]);
 
+  const showSaved = (savedDish: string, pairing: any, label: string) => {
+    setDish(savedDish);
+    setPairedDish(savedDish);
+    setSavedLabel(label);
+    setResult({
+      criteria: { rationale: pairing?.rationale || null },
+      candidates: [],
+      picks: pairing?.picks || { safe: null, personal: null, creative: null, global_advice: '', alternatives: [] },
+      fromCache: null,
+      cave_size: pairing?.cave_size ?? 0,
+      cave_after_filter: 0,
+    });
+    setChatKey(k => k + 1);
+  };
+
+  // Réouverture d'une recherche passée.
+  useEffect(() => {
+    if (!initialSearchId) return;
+    let cancelled = false;
+    setLoading(true);
+    getSommelierSearch(initialSearchId)
+      .then(s => {
+        if (cancelled) return;
+        const day = new Date(s.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+        showSaved(s.dish, s.pairing, `Accord proposé le ${day}`);
+      })
+      .catch(e => { if (!cancelled) setError(e.message || 'Recherche introuvable'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [initialSearchId]);
+
   // Reprise d'une discussion : plat, accord d'origine et fil restitués.
   useEffect(() => {
     if (!initialConversationId) return;
@@ -143,18 +178,8 @@ export const SommelierV2: React.FC<Props> = ({ inventory, initialDish = '', forc
     getSommelierConversation(initialConversationId)
       .then(c => {
         if (cancelled) return;
-        setDish(c.dish);
-        setPairedDish(c.dish);
-        setResult({
-          criteria: { rationale: c.pairing?.rationale || null },
-          candidates: [],
-          picks: c.pairing?.picks || { safe: null, personal: null, creative: null, global_advice: '', alternatives: [] },
-          fromCache: null,
-          cave_size: c.pairing?.cave_size ?? 0,
-          cave_after_filter: 0,
-        });
+        showSaved(c.dish, c.pairing, "Accord d'origine de la discussion");
         setChat({ conversationId: c.id, messages: c.messages });
-        setChatKey(k => k + 1);
       })
       .catch(e => { if (!cancelled) setError(e.message || 'Discussion introuvable'); })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -179,6 +204,7 @@ export const SommelierV2: React.FC<Props> = ({ inventory, initialDish = '', forc
     setResult(null);
     setChat(null);
     setLoading(false);
+    onSearched?.();
   };
 
   const handlePair = async (skipCache = false, dishOverride?: string) => {
@@ -202,8 +228,10 @@ export const SommelierV2: React.FC<Props> = ({ inventory, initialDish = '', forc
       setQuick(null);
       setPairedDish(query);
       setResult(res);
+      setSavedLabel(null);
       setChat(null);
       setChatKey(k => k + 1);
+      onSearched?.();
     } catch (e: any) {
       setError(e.message || 'Une erreur est survenue');
     } finally {
@@ -307,9 +335,9 @@ export const SommelierV2: React.FC<Props> = ({ inventory, initialDish = '', forc
         <div className="space-y-3">
           <div className="flex items-center justify-between text-xs text-stone-500">
             <span>
-              {result.candidates.length > 0
+              {!savedLabel
                 ? <>Cave: {result.cave_size} vins → {result.cave_after_filter} après filtres → top {result.candidates.length}{result.fromCache && ` · cache (${result.fromCache})`}</>
-                : <>Accord d'origine de la discussion</>}
+                : savedLabel}
             </span>
             <button onClick={() => handlePair(true)} className="flex items-center gap-1 hover:text-wine-600">
               <RefreshCw size={12} /> Régénérer
