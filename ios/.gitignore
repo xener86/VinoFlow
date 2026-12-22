@@ -1,0 +1,6 @@
+# Projet généré par `xcodegen generate` (source : project.yml)
+VinoFlow.xcodeproj/
+VinoFlow/Resources/Info.plist
+build/
+DerivedData/
+xcuserdata/
