@@ -34,9 +34,9 @@ export const runWithRequestKeys = (keys, fn) => requestKeysStore.run(keys || {},
  */
 const getRequestKeys = () => requestKeysStore.getStore() || {};
 
-// Identifiants vérifiés dans la documentation officielle (octobre 2026).
+// Identifiants vérifiés dans la documentation officielle (décembre 2026).
 export const MODELS = {
-  CLAUDE_SONNET: 'claude-sonnet-5-5',
+  CLAUDE_SONNET: 'claude-sonnet-5-6',
   CLAUDE_HAIKU: 'claude-haiku-4-5',
   GEMINI_FLASH: 'gemini-3.8-flash',
   GEMINI_EMBEDDING: 'gemini-embedding-001',
@@ -45,19 +45,15 @@ export const MODELS = {
 export const EMBEDDING_DIMENSIONS = 768;
 
 const TASK_DEFAULTS = {
-  // Sommelier : décomposition du plat → critères (rapide, peu coûteux)
-  'extract-criteria': {
-    provider: 'claude', model: MODELS.CLAUDE_HAIKU, maxTokens: 2048,
-    fallback: { provider: 'gemini', model: MODELS.GEMINI_FLASH },
-  },
-  // Sommelier : choix argumenté des 3 vins, accords inversés, explications
-  argue: {
+  // Sommelier unique : toute la cave en un appel (repli de Claude Code sur
+  // l'abonnement, sommelier/cellarPairing.js)
+  pair: {
     provider: 'claude', model: MODELS.CLAUDE_SONNET, maxTokens: 8000, effort: 'low',
     fallback: { provider: 'gemini', model: MODELS.GEMINI_FLASH },
   },
-  // Sommelier : relecture critique des propositions
-  critique: {
-    provider: 'claude', model: MODELS.CLAUDE_HAIKU, maxTokens: 2048,
+  // Sommelier : plats pour un vin, comparaisons, explications
+  argue: {
+    provider: 'claude', model: MODELS.CLAUDE_SONNET, maxTokens: 8000, effort: 'low',
     fallback: { provider: 'gemini', model: MODELS.GEMINI_FLASH },
   },
   // Enrichissement d'une fiche (profil aromatique + fenêtre d'apogée en une
@@ -112,7 +108,8 @@ const TASK_DEFAULTS = {
 // Prix publics en $ par million de tokens (Claude API, octobre 2026), pour une
 // estimation du coût. Recherche web : $10 / 1 000 recherches.
 const PRICES = {
-  'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
+  'claude-sonnet-5-6': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+  'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
   'claude-haiku-4-5': { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 },
 };
 const WEB_SEARCH_PRICE = 10 / 1000;
@@ -129,8 +126,8 @@ export const estimateCost = ({ model, inputTokens = 0, outputTokens = 0, cacheRe
 
 // Haiku 4.5 (et les modèles 4.5 plus anciens) refusent le paramètre effort.
 const supportsEffort = (model) => !/-4-5/.test(model);
-// Repli serveur sur refus (beta) : Sonnet 5.5 / Opus 5.x, Claude API uniquement.
-const supportsServerFallback = (model) => /^claude-(sonnet-5-5|opus-5)/.test(model);
+// Repli serveur sur refus (beta) : Sonnet 5.5 et 5.6, Opus 5.x, Claude API uniquement.
+const supportsServerFallback = (model) => /^claude-(sonnet-5-[56]|opus-5)/.test(model);
 const SERVER_FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
 /**
@@ -269,6 +266,8 @@ export const readClaudeResponse = (response, { schema } = {}) => {
   if (response.stop_reason === 'refusal') {
     throw new AiRefusalError(response.stop_details?.category);
   }
+  // Sonnet 5.6 : sortie jamais conforme au schéma (HTTP 200), à ne pas lire.
+  if (response.stop_reason === 'schema_enforcement_failed') throw new Error('Réponse non conforme au schéma demandé');
   const blocks = response.content || [];
   // Texte final = blocs texte après le dernier bloc d'outil serveur.
   let lastToolIndex = -1;

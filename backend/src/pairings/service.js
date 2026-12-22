@@ -2,7 +2,7 @@
 // immédiate le soir, sans IA (quickPicks).
 import { createHash } from 'node:crypto';
 import { pool, withTransaction } from '../db.js';
-import { convertKeysToCamelCase } from '../utils/case.js';
+import { serializeWine } from '../utils/wine.js';
 import { availableEngine, runEngine } from '../enrichment/engines.js';
 import { loadInventory } from '../services/inventory.js';
 import { loadLocations } from '../notifications/newsletter.js';
@@ -44,7 +44,7 @@ export const preparePairings = async (wineId, { engine = availableEngine(), runn
     if (!engine) throw new Error('Aucun moteur disponible');
     const { rows } = await pool.query('SELECT * FROM wines WHERE id = $1', [wineId]);
     if (!rows[0]) return { ok: false, error: 'Vin introuvable' };
-    const wine = convertKeysToCamelCase(rows[0]);
+    const wine = serializeWine(rows[0]);
     const { data } = await runEngine(engine, buildPairingsPrompt(wine, { currentYear: now.getUTCFullYear() }), {
       runner, schema: PAIRINGS_SCHEMA, systemPrompt: PAIRINGS_SYSTEM_PROMPT, task: 'pairings', timeoutMs: TIMEOUT_MS, webTools: false,
     });

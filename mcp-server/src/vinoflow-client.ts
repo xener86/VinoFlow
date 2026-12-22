@@ -93,7 +93,7 @@ export interface Wine {
     cuvee?: string;
     parcel?: string;
     producer: string;
-    vintage: number;
+    vintage: number | null;
     region: string;
     appellation?: string;
     country: string;
@@ -203,7 +203,8 @@ export async function addWine(wine: Partial<Wine>, quantity: number = 1): Promis
         id: crypto.randomUUID(),
         name: wine.name || 'Vin Inconnu',
         producer: wine.producer || '',
-        vintage: wine.vintage || new Date().getFullYear(),
+        // Sans millésime : null, jamais l'année en cours.
+        vintage: wine.vintage ?? null,
         region: wine.region || '',
         country: wine.country || 'France',
         type: wine.type || 'RED',
@@ -219,7 +220,7 @@ export async function addWine(wine: Partial<Wine>, quantity: number = 1): Promis
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         personalNotes: [],
-        sensoryProfile: { body: 3, acidity: 3, tannin: 3, sweetness: 1, alcohol: 3, flavors: [] },
+        sensoryProfile: { body: 50, acidity: 50, tannin: 50, sweetness: 0, alcohol: 50, flavors: [] },
         ...wine
     } as Wine;
 

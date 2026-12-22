@@ -1,11 +1,8 @@
-// Two-level cache for the sommelier pipeline (Phase 4.1 + 4.2).
-// Backed by the pairing_cache table.
+// Cache des accords (table pairing_cache) : plat + cave_hash → résultat, par
+// compte, 24 h, invalidé quand la cave change.
 //
-// Level 1: dish → criteria        (TTL 30 days, shared across users)
-// Level 2: dish + cave_hash → result (per-user, invalidated when cave changes)
-//
-// cave_hash is a stable hash of the wines in stock and their drinking windows,
-// recomputed on demand.
+// cave_hash : empreinte des vins en stock et de leurs fenêtres d'apogée,
+// recalculée à la demande.
 
 import crypto from 'crypto';
 
@@ -14,26 +11,6 @@ export const normalizeDish = (dish) => String(dish || '').toLowerCase().trim().r
 export const computeCaveHash = (wines) => {
   const ids = wines.map(w => `${w.id}:${w.peakStart ?? ''}-${w.peakEnd ?? ''}`).sort().join('|');
   return crypto.createHash('sha1').update(ids).digest('hex').slice(0, 16);
-};
-
-export const getCriteriaCache = async (pool, dish) => {
-  const result = await pool.query(`
-    SELECT payload FROM pairing_cache
-     WHERE dish_normalized = $1
-       AND cave_hash IS NULL
-       AND user_id IS NULL
-       AND (expires_at IS NULL OR expires_at > now())
-     LIMIT 1
-  `, [normalizeDish(dish)]);
-  return result.rows[0]?.payload || null;
-};
-
-export const setCriteriaCache = async (pool, dish, criteria) => {
-  await pool.query(`
-    INSERT INTO pairing_cache (dish_normalized, cave_hash, user_id, payload, expires_at)
-    VALUES ($1, NULL, NULL, $2, now() + interval '30 days')
-    ON CONFLICT DO NOTHING
-  `, [normalizeDish(dish), criteria]);
 };
 
 export const getResultCache = async (pool, dish, caveHash, userId) => {

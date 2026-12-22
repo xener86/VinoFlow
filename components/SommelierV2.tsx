@@ -336,7 +336,7 @@ export const SommelierV2: React.FC<Props> = ({ inventory, initialDish = '', forc
           <div className="flex items-center justify-between text-xs text-stone-500">
             <span>
               {!savedLabel
-                ? <>Cave: {result.cave_size} vins → {result.cave_after_filter} après filtres → top {result.candidates.length}{result.fromCache && ` · cache (${result.fromCache})`}</>
+                ? <>{result.cave_after_filter < result.cave_size ? `${result.cave_after_filter} vins lus sur ${result.cave_size}, selon vos critères` : `Cave lue en entier · ${result.cave_size} vins`}{result.fromCache && ' · déjà calculé'}</>
                 : savedLabel}
             </span>
             <button onClick={() => handlePair(true)} className="flex items-center gap-1 hover:text-wine-600">

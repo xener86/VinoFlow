@@ -17,33 +17,8 @@ const obj = (properties) => ({
   required: Object.keys(properties),
   additionalProperties: false,
 });
-const range = arr(num); // [min, max] sur 0-100
 
 export const WINE_TYPES = ['RED', 'WHITE', 'ROSE', 'SPARKLING', 'DESSERT', 'FORTIFIED'];
-
-export const CRITERIA_SCHEMA = obj({
-  decomposition: obj({
-    protein: str,
-    sauce: str,
-    cooking: str,
-    spices: str,
-    intensity: enumOf('light', 'medium', 'rich'),
-  }),
-  wine_profile: obj({
-    types: arr(enumOf(...WINE_TYPES)),
-    body: range,
-    acidity: range,
-    tannin: range,
-    sweetness: range,
-    alcohol: range,
-    regions: arr(str),
-    grapes: arr(str),
-    aromas: arr(str),
-    avoid: arr(str),
-    service_temperature_c: range,
-  }),
-  rationale: str,
-});
 
 const pick = nullable(obj({
   wine_id: str,
@@ -61,26 +36,14 @@ export const PICKS_SCHEMA = obj({
   alternatives: arr(obj({ wine_id: str, reason: str })),
 });
 
+// Sommelier unique (sommelier/cellarPairing.js) : mêmes choix, plus l'analyse du plat.
+export const PAIR_SCHEMA = obj({ rationale: str, ...PICKS_SCHEMA.properties });
+
 // Discussion avec le sommelier (sommelier/chat.js)
 export const CHAT_REPLY_SCHEMA = obj({
   reply: str,
   wine_ids: arr(str),
   revised_dish: nullable(str),
-});
-
-const review = nullable(obj({
-  pertinence: int,
-  credibility: int,
-  red_flag: nullable(str),
-  suggestion: nullable(str),
-}));
-
-export const CRITIQUE_SCHEMA = obj({
-  safe: review,
-  personal: review,
-  creative: review,
-  needs_regenerate: bool,
-  global_comment: str,
 });
 
 export const DISHES_SCHEMA = obj({

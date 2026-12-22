@@ -54,17 +54,20 @@ export class EnrichmentEngineError extends Error {}
  * @param {(args: string[], input: string, cwd: string, opts: {timeoutMs: number}) => Promise<{stdout, code}>} [runner] - injectable pour les tests
  * @param {boolean} [webTools] - false : aucun outil (tâche sans recherche, ex. accords de nuit)
  * @param {number} [timeoutMs] - délai maximal (défaut : ENRICH_TIMEOUT_MS ; la discussion passe un budget court)
+ * @param {boolean} [replaceSystem] - remplace le prompt système de Claude Code au lieu de le compléter (réponse courte, sans outil)
+ * @param {string} [effort] - low | medium | high (défaut : celui de la CLI)
  */
 export const runClaudeCode = async (userPrompt, {
   runner = defaultRunner, schema = ENRICHMENT_SCHEMA, systemPrompt = SYSTEM_PROMPT, task = 'enrich-wine', timeoutMs = CLAUDE_CODE_TIMEOUT_MS, webTools = true,
+  model = enrichModel(), replaceSystem = false, effort,
 } = {}) => {
-  const model = enrichModel();
   const args = [
     '-p',
     '--model', model,
     '--output-format', 'json',
     '--json-schema', JSON.stringify(schema),
-    '--append-system-prompt', systemPrompt,
+    replaceSystem ? '--system-prompt' : '--append-system-prompt', systemPrompt,
+    ...(effort ? ['--effort', effort] : []),
     ...(webTools ? ['--tools', 'WebSearch,WebFetch', '--allowedTools', 'WebSearch WebFetch'] : ['--tools', '']),
     '--no-session-persistence',
     '--strict-mcp-config',

@@ -31,6 +31,12 @@ describe('apiRequest', () => {
 });
 
 describe('addWine', () => {
+    it('sans millésime : null, jamais l’année en cours', async () => {
+        const { calls } = mockBackend(() => ({ status: 201, body: { id: 'x' } }));
+        await client.addWine({ name: 'Brut', vintage: null }, 0);
+        expect((calls.find((c) => c.path === '/wines')!.body as { vintage: unknown }).vintage).toBeNull();
+    });
+
     it('utilise l’identifiant renvoyé par le serveur pour les bouteilles et note l’entrée au journal', async () => {
         const { calls } = mockBackend((c) => (c.method === 'POST' && c.path === '/wines'
             ? { status: 201, body: { id: 'id-serveur', name: 'Alpha', vintage: 2019 } } : { status: 201, body: {} }));

@@ -14,6 +14,7 @@ import { CellarWine, Wine, WineType, OcrResult } from '../types';
 import { Card, MonoLabel, Button, Skeleton, Badge, Input } from '../components/cockpit/primitives';
 import { useToast } from '../components/cockpit/feedback';
 import { parseFreeText, findExisting } from '../utils/findExisting';
+import { resolveWineFields, saveLabel } from '../utils/addWineFields';
 import { loadLabelImage, ocrToAddText, labelExtras } from '../utils/labelImage';
 import { openDraftStore } from '../utils/quickAddDraft';
 
@@ -51,14 +52,15 @@ export const CockpitAddWine: React.FC = () => {
     return p;
   }, [params, routeState]);
 
-  const [text, setText] = useState(() => routeState?.text || [prefill.producer, prefill.name, prefill.vintage].filter(Boolean).join(' '));
+  const [initialText] = useState(() => routeState?.text || [prefill.producer, prefill.name, prefill.vintage].filter(Boolean).join(' '));
+  const [text, setText] = useState(initialText);
   const [thinking, setThinking] = useState(false);
   const [analysis, setAnalysis] = useState<Partial<Wine> | null>(null);
   const [aiUnavailable, setAiUnavailable] = useState(false);
 
-  // Saisie manuelle (utilisée si l'IA n'a rien donné, ou pour corriger)
-  const [type, setType] = useState<WineType | null>(prefill.type || null);
-  const [producer, setProducer] = useState(prefill.producer || '');
+  // Corrections de l'utilisateur ; null = suivre la photo ou l'IA (utils/addWineFields).
+  const [pickedType, setPickedType] = useState<WineType | null>(null);
+  const [typedProducer, setTypedProducer] = useState<string | null>(null);
 
   const [qty, setQty] = useState(1);
   const [price, setPrice] = useState<string>('');
@@ -86,8 +88,9 @@ export const CockpitAddWine: React.FC = () => {
       const r = outcome.ocr;
       setLabel(r);
       setText(ocrToAddText(r));
-      if (r.producer) setProducer(r.producer);
-      if (r.type) setType(r.type);
+      // Nouvelle étiquette : les corrections du vin précédent ne la concernent pas.
+      setPickedType(null);
+      setTypedProducer(null);
       if (r.confidence === 'LOW') toast.info('Lecture incertaine : vérifie le nom et le millésime.');
     } catch {
       toast.error('Lecture de l’étiquette impossible.');
@@ -101,38 +104,30 @@ export const CockpitAddWine: React.FC = () => {
 
   // Analyse IA différée pendant la frappe (facultative)
   useEffect(() => {
-    if (aiUnavailable || !text.trim() || text.trim().length < 5) {
-      setAnalysis(null);
-      return;
-    }
+    // Une analyse ne vaut que pour le texte affiché.
+    setAnalysis(null);
+    setThinking(false);
+    if (aiUnavailable || text.trim().length < 5) return;
+    let stale = false;
     const timer = setTimeout(async () => {
       setThinking(true);
       try {
         const { name, vintage } = parseFreeText(text);
         const result = await identifyWine(name, vintage || undefined, text);
-        if (result) {
-          setAnalysis({ ...result, name: result.name || name, vintage: result.vintage || vintage || undefined });
-          if (result.type && !type) setType(result.type as WineType);
-          if (result.producer && !producer) setProducer(result.producer);
-        } else {
-          setAnalysis(null);
-        }
+        if (!stale) setAnalysis(result || null);
       } catch {
+        if (stale) return;
         // IA indisponible côté serveur (pas de clé, limite atteinte) : saisie manuelle.
         setAiUnavailable(true);
-        setAnalysis(null);
       } finally {
-        setThinking(false);
+        if (!stale) setThinking(false);
       }
     }, 800);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => { stale = true; clearTimeout(timer); };
   }, [text, aiUnavailable]);
 
-  const parsed = parseFreeText(text);
-  const finalName = (analysis?.name || parsed.name).trim();
-  const finalVintage = analysis?.vintage || parsed.vintage || prefill.vintage || null;
-  const finalType = type || (analysis?.type as WineType) || null;
+  const { name: finalName, vintage: finalVintage, type: finalType, producer } =
+    resolveWineFields({ text, analysis, label, prefill, initialText, pickedType, typedProducer });
   const canSave = finalName.length >= 2 && !!finalType && !saving;
 
   const handleAddToExisting = async (w: CellarWine) => {
@@ -157,8 +152,8 @@ export const CockpitAddWine: React.FC = () => {
       const wine: Wine = {
         id: crypto.randomUUID(),
         name: finalName,
-        producer: producer.trim() || a.producer || '',
-        vintage: finalVintage || new Date().getFullYear(),
+        producer,
+        vintage: finalVintage,
         region: a.region || '',
         country: a.country || 'France',
         type: finalType!,
@@ -284,7 +279,7 @@ export const CockpitAddWine: React.FC = () => {
                       key={t.k}
                       role="radio"
                       aria-checked={finalType === t.k}
-                      onClick={() => setType(t.k)}
+                      onClick={() => setPickedType(t.k)}
                       className={`h-10 md:h-8 px-3 rounded-md border text-sm inline-flex items-center gap-1.5 transition ${finalType === t.k ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-700 border-stone-300 hover:border-stone-500'}`}
                     >
                       <span className={`w-2 h-2 rounded-full ${t.dot}`} />{t.l}
@@ -292,7 +287,7 @@ export const CockpitAddWine: React.FC = () => {
                   ))}
                 </div>
               </div>
-              <Input label="Producteur" value={producer} onChange={e => setProducer(e.target.value)} placeholder="facultatif" />
+              <Input label="Producteur" value={typedProducer ?? producer} onChange={e => setTypedProducer(e.target.value)} placeholder="facultatif" />
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <div className="mono text-[10px] tracking-widest uppercase text-stone-500 mb-1.5">Quantité</div>
@@ -350,7 +345,7 @@ export const CockpitAddWine: React.FC = () => {
         <div className="fixed md:static inset-x-0 bottom-16 z-30 md:z-auto bg-white/95 md:bg-transparent backdrop-blur md:backdrop-blur-none border-t border-stone-200 md:border-0 px-4 py-3 md:p-0 md:mt-5">
           <Button size="lg" disabled={!canSave} onClick={handleSave} className="w-full">
             {saving ? <Loader2 className="animate-spin w-4 h-4" /> : <Check className="w-4 h-4" />}
-            {saving ? 'Ajout…' : !finalType ? 'Choisis la couleur' : `Créer la fiche · ${qty} btl`}
+            {saving ? 'Ajout…' : !finalType ? 'Choisis la couleur' : saveLabel(finalVintage, qty)}
           </Button>
         </div>
       )}

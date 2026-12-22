@@ -1,4 +1,5 @@
 import { convertKeysToCamelCase } from './case.js';
+import { sensoryOn100 } from './sensory.js';
 
 // Dates produites par json_build_object (bouteilles agrégées) : Postgres écrit
 // le fuseau "+00", que Date de JavaScript refuse → on le complète en "+00:00".
@@ -22,5 +23,6 @@ const normalizeBottle = (bottle) => {
 export const serializeWine = (row) => {
   const { embedding: _embedding, ...wine } = convertKeysToCamelCase(row);
   if (Array.isArray(wine.bottles)) wine.bottles = wine.bottles.map(normalizeBottle);
+  if (wine.sensoryProfile) wine.sensoryProfile = sensoryOn100(wine.sensoryProfile);
   return wine;
 };
